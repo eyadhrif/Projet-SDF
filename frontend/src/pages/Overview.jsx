@@ -3,11 +3,14 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 import { useData, Guard, Card, Kpi, Section, fmt, tip, axis, C } from '../ui.jsx'
 
 const STATE_COL = { Normal: C.green, Surveillance: C.amber, Critique: C.red }
+const COURT = { corrective: 'Corrective', age_fixe: 'Âge fixe (T*)', classifieur_05: 'Classif. 0,5',
+  classifieur_couts: 'Classif. Cp/Cc', lstm: 'LSTM', degradation_mediane: 'Dégr. médiane',
+  degradation_p10: 'Dégr. P10', parfaite: 'Parfaite' }
 
 export default function Overview({ go }) {
-  const f = useData('/fmds'), h = useData('/health'), r = useData('/rul')
+  const f = useData('/fmds'), h = useData('/health'), r = useData('/rul'), d = useData('/decision')
   return (
-    <Guard state={f}>{(fm) => <Guard state={h}>{(he) => <Guard state={r}>{(ru) => {
+    <Guard state={f}>{(fm) => <Guard state={h}>{(he) => <Guard state={r}>{(ru) => <Guard state={d}>{(de) => {
       const fi = fm.fiabilite, ds = fm.dataset
       const bins = []
       for (let b = 120; b < 380; b += 20) bins.push({ b: `${b}`, n: ds.lifetimes.filter((l) => l.status === 1 && l.time >= b && l.time < b + 20).length })
@@ -85,7 +88,37 @@ export default function Overview({ go }) {
               {o && o.split('+').map((x) => <span key={x} className={`owner ${x.trim().toLowerCase()}`} style={{ marginRight: 6 }}>{x.trim()}</span>)}
             </div>))}
         </div>
+
+        <Section>Aide à la décision de maintenance</Section>
+        <div className="grid">
+          <Card title="Politiques comparées sur les 100 moteurs de test" span={7}
+            sub={`Décision au dernier cycle observé : intervenir ou attendre la prochaine inspection (H = ${de.hypotheses.horizon_H} cycles). Coûts simulés : Cp = ${fmt(de.hypotheses.Cp, 0)}, Cc = ${fmt(de.hypotheses.Cc, 0)}.`}>
+            <table>
+              <thead><tr><th>Politique</th><th className="num">Interv.</th><th className="num">Défaill.</th><th className="num">Coût (Cp)</th><th className="num">Gain</th></tr></thead>
+              <tbody>{de.politiques.map((p) => (
+                <tr key={p.politique} className={p.politique === de.meilleure ? 'best' : ''}>
+                  <td>{p.nom}</td><td className="num">{p.interventions}</td><td className="num">{p.defaillances}</td>
+                  <td className="num">{fmt(p.cout, 1)}</td><td className="num">{fmt(p.gain_vs_corrective, 0)} %</td></tr>))}
+              </tbody>
+            </table>
+          </Card>
+          <Card title="Coût total par politique" span={5} sub="En unités de Cp ; ligne verte du tableau : politique la moins coûteuse">
+            <ResponsiveContainer width="100%" height={280}>
+              <BarChart data={de.politiques.map((p) => ({ n: COURT[p.politique], c: p.cout, k: p.politique }))}
+                layout="vertical" margin={{ top: 5, right: 16, left: 8, bottom: 0 }}>
+                <CartesianGrid stroke={C.grid} horizontal={false} />
+                <XAxis type="number" {...axis} />
+                <YAxis type="category" dataKey="n" width={96} {...axis} />
+                <Tooltip {...tip} formatter={(v) => fmt(v, 1)} />
+                <Bar dataKey="c" name="Coût" isAnimationActive={false}>
+                  {de.politiques.map((p) => <Cell key={p.politique} fill={p.politique === de.meilleure ? C.green : p.politique === 'parfaite' ? C.ink : C.teal} />)}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+            <div className="note">Âge optimal du préventif : T* ∈ [{fmt(de.robustesse_preventif.T_opt_ic[0], 0)} ; {fmt(de.robustesse_preventif.T_opt_ic[1], 0)}] cycles (IC 95 % bootstrap).</div>
+          </Card>
+        </div>
       </>)
-    }}</Guard>}</Guard>}</Guard>
+    }}</Guard>}</Guard>}</Guard>}</Guard>
   )
 }

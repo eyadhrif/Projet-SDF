@@ -24,7 +24,8 @@ const CIBLES = [
 
 // id de page, titre h1, nombre de graphiques attendus
 const PAGES = [
-  { id: 'overview', h1: "Vue d'ensemble", graphiques: 2 },
+  // version 3 : la vue d'ensemble gagne le graphique « Coût total par politique » (2 -> 3)
+  { id: 'overview', h1: "Vue d'ensemble", graphiques: 3 },
   { id: 'fiab', h1: 'Fiabilité, maintenabilité, disponibilité', graphiques: 9 },
   { id: 'mon', h1: "Monitoring de l'état de santé", graphiques: 6 },
   { id: 'rul', h1: 'Estimation de la durée de vie résiduelle (RUL)', graphiques: 6 },
