@@ -14,7 +14,8 @@ NOMS = [n for n, _ in rf.FIGURES]
 
 
 def test_liste_des_figures():
-    assert len(NOMS) == len(set(NOMS)) == 21
+    # version 3 : deux figures d'aide à la décision ajoutées (21 -> 23)
+    assert len(NOMS) == len(set(NOMS)) == 23
 
 
 @pytest.mark.parametrize("nom", NOMS)

@@ -346,17 +346,64 @@ def valeurs(F, H, R, D, I):
     return dict(sorted(v.items()))
 
 
+def tableaux_decision(X):
+    """Version 3 : politiques de maintenance comparées (results/decision.json)."""
+    lignes = []
+    for p in X["politiques"]:
+        gras = p["politique"] == X["meilleure"]
+        b = (lambda c: f"**{c}**") if gras else (lambda c: c)
+        lignes.append([b(p["nom"]), b(str(p["interventions"])), b(str(p["defaillances"])),
+                       b(str(p["inutiles"])), b(fr(p["vie_sacrifiee"], 0)),
+                       b(f"{fr(p['cout'])} [{fr(p['cout_ic'][0])} ; {fr(p['cout_ic'][1])}]"),
+                       b(f"{fr(p['gain_vs_corrective'], 0)} %")])
+    return [Tableau("decision_politiques",
+        f"Politiques de maintenance comparées sur les {X['hypotheses']['n_moteurs']} moteurs de test "
+        f"(H = {X['hypotheses']['horizon_H']} cycles, Cp = {fr(X['hypotheses']['Cp'], 0)}, Cc = {fr(X['hypotheses']['Cc'], 0)})",
+        ["Politique", "Interventions", "Défaillances", "Inutiles", "Vie sacrifiée (cycles)",
+         "Coût [IC 95 %]", "Gain"],
+        lignes, ["l", "r", "r", "r", "r", "r", "r"])]
+
+
+def valeurs_decision(X):
+    """Version 3 : valeurs citées dans le texte (aide à la décision)."""
+    P = {p["politique"]: p for p in X["politiques"]}
+    v = {"dec_H": str(X["hypotheses"]["horizon_H"]), "dec_n_risque": str(P["parfaite"]["a_risque"]),
+         "dec_seuil_bayes": fr(X["hypotheses"]["seuil_bayes"], 1),
+         "dec_n_boot": fr(X["hypotheses"]["n_boot_flotte"], 0),
+         "dec_topt_lo": fr(X["robustesse_preventif"]["T_opt_ic"][0]),
+         "dec_topt_hi": fr(X["robustesse_preventif"]["T_opt_ic"][1]),
+         "dec_gain_lo": fr(X["robustesse_preventif"]["gain_ic"][0], 0),
+         "dec_gain_hi": fr(X["robustesse_preventif"]["gain_ic"][1], 0)}
+    for cle, p in P.items():
+        v[f"dec_{cle}_cout"] = fr(p["cout"])
+        v[f"dec_{cle}_gain"] = fr(p["gain_vs_corrective"], 0)
+        v[f"dec_{cle}_interv"] = str(p["interventions"])
+        v[f"dec_{cle}_def"] = str(p["defaillances"])
+        v[f"dec_{cle}_inutiles"] = str(p["inutiles"])
+        v[f"dec_{cle}_vie"] = fr(p["vie_sacrifiee"], 0)
+    S = {s["rapport"]: s for s in X["sensibilite_couts"]}
+    C = {c["rapport"]: c for c in X["couts_selon_rapport"]}
+    kmin, kmax = min(S), max(S)
+    v.update({"dec_k_min": fr(kmin, 1) if kmin % 1 else str(int(kmin)), "dec_k_max": str(int(kmax)),
+              "dec_topt_kmin": fr(S[kmin]["T_opt"]), "dec_topt_kmax": fr(S[kmax]["T_opt"]),
+              "dec_gain_kmin": fr(S[kmin]["gain"], 0), "dec_gain_kmax": fr(S[kmax]["gain"], 0),
+              "dec_kmax_age": fr(C[kmax]["age_fixe"], 0), "dec_kmax_p10": fr(C[kmax]["degradation_p10"], 0),
+              "dec_kmax_lstm": fr(C[kmax]["lstm"], 0)})
+    return v
+
+
 def main():
     F, H, R, D, I = (charger(n) for n in ("fmds", "health", "rul", "dataset", "run_info"))
+    X = charger("decision")
     (REPORT / "tables").mkdir(parents=True, exist_ok=True)
     (REPORT / "generated").mkdir(parents=True, exist_ok=True)
-    T = tableaux(F, H, R, D)
+    T = tableaux(F, H, R, D) + tableaux_decision(X)
     for t in T:
         (REPORT / "tables" / f"{t.nom}.md").write_text(t.markdown(), encoding="utf-8")
         (REPORT / "tables" / f"{t.nom}.tex").write_text(t.latex(), encoding="utf-8")
         print(f"  -> report/tables/{t.nom}.md / .tex")
     titres = {t.nom: t.titre for t in T}
-    v = valeurs(F, H, R, D, I)
+    v = dict(sorted({**valeurs(F, H, R, D, I), **valeurs_decision(X)}.items()))
     (REPORT / "generated" / "valeurs.json").write_text(json.dumps(v, ensure_ascii=False, indent=1), encoding="utf-8")
     (REPORT / "generated" / "tableaux.json").write_text(json.dumps(titres, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"  -> report/generated/valeurs.json ({len(v)} valeurs), {len(T)} tableaux")

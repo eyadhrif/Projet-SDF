@@ -10,5 +10,6 @@
  "rul_metriques": "Performances des modèles de RUL sur les 100 moteurs de test",
  "rul_calibration": "Calibration des intervalles du modèle de dégradation",
  "rul_biais_tranches": "Biais du modèle de dégradation selon le RUL réel",
- "hypotheses_parametres": "Hypothèses et paramètres des méthodes"
+ "hypotheses_parametres": "Hypothèses et paramètres des méthodes",
+ "decision_politiques": "Politiques de maintenance comparées sur les 100 moteurs de test (H = 30 cycles, Cp = 1, Cc = 5)"
 }

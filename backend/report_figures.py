@@ -1,4 +1,4 @@
-"""A3 — Figures du rapport, générées à partir de results/*.json (Eya + Salma).
+"""A3 — Figures du rapport, générées à partir de results/*.json (Eya + Salma) ; version 3 : figures d'aide à la décision.
 
     python report_figures.py        # -> report/figures/*.png (300 dpi) et *.pdf
 
@@ -359,6 +359,55 @@ def fig_moteur(R, E, unit=31):
     return finir(fig, "rul_exemple_moteur")
 
 
+# ======================================================= décision (version 3)
+COURTS = {"corrective": "Corrective", "age_fixe": "Âge fixe (T*)", "classifieur_05": "Classifieur, 0,5",
+          "classifieur_couts": "Classifieur, Cp/Cc", "lstm": "LSTM", "degradation_mediane": "Dégradation, médiane",
+          "degradation_p10": "Dégradation, P10", "parfaite": "Décision parfaite"}
+
+
+def fig_politiques(D):
+    P = D["politiques"]
+    noms = [COURTS[p["politique"]] for p in P][::-1]
+    cout = np.array([p["cout"] for p in P])[::-1]
+    lo = np.array([p["cout_ic"][0] for p in P])[::-1]
+    hi = np.array([p["cout_ic"][1] for p in P])[::-1]
+    coul = [AQUA if p["politique"] == D["meilleure"] else (ENCRE2 if p["politique"] == "parfaite" else
+            (GRIS if p["politique"] in ("corrective", "age_fixe") else BLEU)) for p in P][::-1]
+    fig, ax = plt.subplots(figsize=(L_PLEINE, 2.7))
+    y = np.arange(len(P))
+    ax.barh(y, cout, color=coul, height=0.62)
+    ax.errorbar(cout, y, xerr=[cout - lo, hi - cout], fmt="none", ecolor=ENCRE, elinewidth=0.8, capsize=2)
+    for yi, c in zip(y, cout):
+        ax.text(c + 2, yi + 0.18, fr(c, 1), fontsize=7, color=ENCRE2)
+    ax.set_yticks(y, noms)
+    ax.grid(axis="y", visible=False)
+    ax.set(xlabel="coût total sur les 100 moteurs de test (unités de Cp), avec IC à 95 %")
+    return finir(fig, "decision_politiques")
+
+
+def fig_sensibilite_couts(D):
+    S, C = D["sensibilite_couts"], D["couts_selon_rapport"]
+    k = [s["rapport"] for s in S]
+    fig, axs = plt.subplots(1, 2, figsize=(L_PLEINE, 2.4))
+    axs[0].plot(k, [s["T_opt"] for s in S], color=BLEU, marker="o", ms=3)
+    axs[0].set(xscale="log", xlabel="rapport des coûts Cc / Cp", ylabel="âge optimal T* (cycles)",
+               title="Âge optimal du préventif")
+    for cle, coul, ls in (("corrective", GRIS, ":"), ("age_fixe", ENCRE2, "--"), ("lstm", ORANGE, "-"),
+                          ("degradation_p10", BLEU, "-"), ("parfaite", AQUA, "-")):
+        axs[1].plot(k, [c[cle] for c in C], color=coul, ls=ls, marker="o", ms=2.5, label=COURTS[cle])
+    axs[1].set(xscale="log", yscale="log", xlabel="rapport des coûts Cc / Cp", ylabel="coût total (unités de Cp)",
+               title="Coût des politiques")
+    axs[1].legend(loc="upper left", fontsize=6.5)
+    for ax in axs:
+        ax.xaxis.set_major_formatter(_virgule)
+        ax.set_xticks(k)
+        ax.xaxis.set_minor_formatter(FuncFormatter(lambda v, _: ""))
+    axs[1].set_yticks([30, 50, 100, 200, 500])
+    axs[1].yaxis.set_major_formatter(_virgule)
+    axs[1].yaxis.set_minor_formatter(FuncFormatter(lambda v, _: ""))
+    return finir(fig, "decision_sensibilite_couts")
+
+
 FIGURES = [
     ("donnees_durees_de_vie", lambda d: fig_durees_de_vie(d["fmds"], d["dataset"])),
     ("donnees_signaux_moteur1", lambda d: fig_signaux(d["health"])),
@@ -381,11 +430,13 @@ FIGURES = [
     ("rul_calibration", lambda d: fig_calibration(d["rul"])),
     ("rul_apprentissage_lstm", lambda d: fig_lstm(d["rul"])),
     ("rul_exemple_moteur", lambda d: fig_moteur(d["rul"], d["engines"])),
+    ("decision_politiques", lambda d: fig_politiques(d["decision"])),
+    ("decision_sensibilite_couts", lambda d: fig_sensibilite_couts(d["decision"])),
 ]
 
 
 def main():
-    data = {n: charger(n) for n in ("fmds", "health", "rul", "engines", "dataset")}
+    data = {n: charger(n) for n in ("fmds", "health", "rul", "engines", "dataset", "decision")}
     for nom, f in FIGURES:
         assert f(data) == nom
         print(f"  -> report/figures/{nom}.png / .pdf")

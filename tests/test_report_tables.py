@@ -11,6 +11,7 @@ TABLES = ROOT / "report" / "tables"
 VALEURS = ROOT / "report" / "generated" / "valeurs.json"
 NOMS = ["donnees_tailles", "donnees_capteurs", "fiabilite_modeles", "fiabilite_adequation", "fiabilite_indicateurs",
         "fiabilite_validation",                          # version 2 : validation sur les durées réelles
+        "decision_politiques",                           # version 3 : politiques de maintenance comparées
         "fmds_maintenabilite_disponibilite", "sante_classifieurs", "rul_metriques", "rul_calibration",
         "rul_biais_tranches", "hypotheses_parametres"]
 
