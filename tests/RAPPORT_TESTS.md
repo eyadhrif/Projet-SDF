@@ -1,7 +1,7 @@
 # Rapport de tests
 
-- **Date :** 2026-12-09 09:45
-- **Commit :** `dfeb6a1 + modifications non commitées`
+- **Date :** 2026-12-09 11:40
+- **Commit :** `9cf06e2 + modifications non commitées`
 - **Mode :** complet (tests lents inclus : réentraînements, run_all.py complet)
 - **Généré par :** `tests/generer_rapport.py` (ne pas modifier à la main)
 
@@ -9,9 +9,9 @@
 
 | Suite | Tests | Réussis | Échecs | Erreurs | Échecs attendus | Ignorés | Durée |
 |---|---|---|---|---|---|---|---|
-| pytest (backend) | 299 | 297 | 0 | 0 | 0 | 2 | 283 s |
-| Playwright (dashboard) | 68 | 68 | 0 | 0 | 0 | 0 | 53 s |
-| **Total** | **367** | **365** | **0** | **0** | **0** | **2** | **336 s** |
+| pytest (backend) | 315 | 313 | 0 | 0 | 0 | 2 | 335 s |
+| Playwright (dashboard) | 68 | 68 | 0 | 0 | 0 | 0 | 57 s |
+| **Total** | **383** | **381** | **0** | **0** | **0** | **2** | **392 s** |
 
 ✅ **Tout est vert**
 
@@ -21,23 +21,24 @@
 
 | Fichier | Tests | Réussis | Échecs | Échecs attendus | Ignorés | Durée |
 |---|---|---|---|---|---|---|
-| `dashboard.spec.js` | 68 | 68 | 0 | 0 | 0 | 53.2 s |
-| `test_api.py` | 25 | 25 | 0 | 0 | 0 | 1.3 s |
+| `dashboard.spec.js` | 68 | 68 | 0 | 0 | 0 | 56.9 s |
+| `test_api.py` | 25 | 25 | 0 | 0 | 0 | 0.7 s |
 | `test_build.py` | 2 | 2 | 0 | 0 | 0 | 6.9 s |
 | `test_data.py` | 19 | 19 | 0 | 0 | 0 | 0.2 s |
+| `test_decision.py` | 12 | 12 | 0 | 0 | 0 | 19.7 s |
 | `test_documentation.py` | 33 | 33 | 0 | 0 | 0 | 0.0 s |
 | `test_environnement.py` | 12 | 12 | 0 | 0 | 0 | 0.0 s |
-| `test_features.py` | 16 | 16 | 0 | 0 | 0 | 4.6 s |
+| `test_features.py` | 16 | 16 | 0 | 0 | 0 | 4.8 s |
 | `test_fmds.py` | 41 | 41 | 0 | 0 | 0 | 20.7 s |
-| `test_health.py` | 13 | 13 | 0 | 0 | 0 | 16.8 s |
+| `test_health.py` | 13 | 13 | 0 | 0 | 0 | 16.9 s |
 | `test_metrics.py` | 12 | 12 | 0 | 0 | 0 | 0.0 s |
-| `test_report.py` | 13 | 13 | 0 | 0 | 0 | 1.3 s |
-| `test_report_figures.py` | 25 | 25 | 0 | 0 | 0 | 9.7 s |
-| `test_report_latex.py` | 12 | 10 | 0 | 0 | 2 | 0.6 s |
-| `test_report_tables.py` | 29 | 29 | 0 | 0 | 0 | 0.0 s |
-| `test_results.py` | 19 | 19 | 0 | 0 | 0 | 144.6 s |
-| `test_rul_degradation.py` | 17 | 17 | 0 | 0 | 0 | 3.9 s |
-| `test_rul_lstm.py` | 11 | 11 | 0 | 0 | 0 | 72.2 s |
+| `test_report.py` | 13 | 13 | 0 | 0 | 0 | 1.5 s |
+| `test_report_figures.py` | 27 | 27 | 0 | 0 | 0 | 10.9 s |
+| `test_report_latex.py` | 12 | 10 | 0 | 0 | 2 | 0.7 s |
+| `test_report_tables.py` | 31 | 31 | 0 | 0 | 0 | 0.3 s |
+| `test_results.py` | 19 | 19 | 0 | 0 | 0 | 173.2 s |
+| `test_rul_degradation.py` | 17 | 17 | 0 | 0 | 0 | 3.4 s |
+| `test_rul_lstm.py` | 11 | 11 | 0 | 0 | 0 | 74.8 s |
 
 ## Couverture du code Python
 
@@ -45,15 +46,16 @@ Objectif : **≥ 90 %** sur `backend/pipeline/` et `backend/api/`.
 
 | Fichier | Instructions | Non couvertes | Couverture |
 |---|---|---|---|
-| `backend/api/main.py` | 48 | 0 | 100 % |
+| `backend/api/main.py` | 51 | 0 | 100 % |
 | `backend/pipeline/__init__.py` | 0 | 0 | 100 % |
 | `backend/pipeline/data.py` | 50 | 0 | 100 % |
+| `backend/pipeline/decision.py` | 70 | 0 | 100 % |
 | `backend/pipeline/features.py` | 63 | 0 | 100 % |
-| `backend/pipeline/fmds.py` | 192 | 3 | 98 % |
+| `backend/pipeline/fmds.py` | 195 | 3 | 98 % |
 | `backend/pipeline/health.py` | 36 | 0 | 100 % |
 | `backend/pipeline/rul_degradation.py` | 47 | 0 | 100 % |
 | `backend/pipeline/rul_lstm.py` | 97 | 1 | 99 % |
-| **Total** | **533** | **4** | **99.2 %** |
+| **Total** | **609** | **4** | **99.3 %** |
 
 Objectif atteint ✅.
 
