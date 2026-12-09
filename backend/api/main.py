@@ -44,6 +44,11 @@ def rul():
     return load("rul")
 
 
+@app.get("/api/decision", summary="Aide à la décision : politiques de maintenance comparées (version 3)")
+def decision():
+    return load("decision")
+
+
 @app.get("/api/engines/{unit}", summary="Historique d'un moteur de test : HI, probabilité, RUL")
 def engine(unit: int):
     eng = load("engines")

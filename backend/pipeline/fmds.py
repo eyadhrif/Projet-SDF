@@ -127,8 +127,9 @@ def weibull3_mv_censure(life: pd.DataFrame):
     return _fit_weibull3(t, d, _DEPARTS)
 
 
-def bootstrap_weibull3(t0, d0, x_hat, n_boot=N_BOOTSTRAP, seed=SEED):
-    """IC 95 % par bootstrap non paramétrique : tirage avec remise des unités puis réajustement."""
+def echantillons_bootstrap_weibull3(t0, d0, x_hat, n_boot=N_BOOTSTRAP, seed=SEED):
+    """Bootstrap non paramétrique : tirage avec remise des unités puis réajustement.
+    Renvoie une ligne (β, γ, η, MTTF, B10, B50) par rééchantillonnage (réutilisé par decision.py)."""
     rng = np.random.default_rng(seed)
     b, g, e = x_hat
     rows = []
@@ -138,7 +139,13 @@ def bootstrap_weibull3(t0, d0, x_hat, n_boot=N_BOOTSTRAP, seed=SEED):
         x, _ = _fit_weibull3(t, d, [[b, min(g, t[d == 1].min() - 1), e]])
         W = Weibull3(*x)
         rows.append([x[0], x[1], x[2], W.mttf(), W.quantile(0.10), W.quantile(0.50)])
-    lo, hi = np.percentile(np.array(rows), [2.5, 97.5], axis=0)
+    return np.array(rows)
+
+
+def bootstrap_weibull3(t0, d0, x_hat, n_boot=N_BOOTSTRAP, seed=SEED):
+    """IC 95 % par bootstrap non paramétrique (quantiles 2,5 % et 97,5 %)."""
+    rows = echantillons_bootstrap_weibull3(t0, d0, x_hat, n_boot, seed)
+    lo, hi = np.percentile(rows, [2.5, 97.5], axis=0)
     noms = ["beta", "gamma", "eta", "mttf", "b10", "b50"]
     return {k: [_r(a, 2), _r(c, 2)] for k, a, c in zip(noms, lo, hi)}
 

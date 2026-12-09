@@ -26,6 +26,7 @@ import pandas as pd
 from pipeline import fmds as fmds_mod
 from pipeline.data import load_fd001, lifetime_table, describe_dataset, SENSOR_INFO
 from pipeline.fmds import compute_fmds
+from pipeline.decision import compute_decision
 from pipeline.features import sensor_ranking, window_features, HealthIndicator
 from pipeline.health import train_health_classifier, state_from_prob, CRITICAL_RUL
 from pipeline.rul_degradation import DegradationRUL
@@ -286,6 +287,13 @@ def main(argv=None):
                       "best_val_rmse": r(lstm.best_val_rmse), "n_features": len(selected)},
     })
     dump("engines.json", engines)
+
+    # ------------------------------------------------------------ Version 3
+    print("[S4] Aide à la décision de maintenance")
+    decision = compute_decision(life, fmds, rows, CRITICAL_RUL)
+    print(f"  T* = {fmds['preventif']['T_opt']} cycles, IC 95 % {decision['robustesse_preventif']['T_opt_ic']}"
+          f" ; politique la moins coûteuse : {decision['meilleure']}")
+    dump("decision.json", decision)
     duree = time.time() - t0
     dump("run_info.json", run_info(debut, duree, mode_lstm))
     print(f"Terminé en {duree:.0f} s")
