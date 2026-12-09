@@ -28,13 +28,23 @@ Le [@tab:fiabilite_adequation] compare les quatre lois candidates.
 
 !tableau[fiabilite_adequation]
 
-La loi exponentielle et la Weibull 2P (MV, $\beta = {{mv_beta}}$, $p = {{mv_ks_p}}$) sont rejetées. La Weibull 3P et la log-normale sont acceptées et équivalentes ($\Delta\mathrm{AIC} = {{delta_aic}}$). La **Weibull 3P est retenue** : $\gamma = {{w3_gamma}}$ cycles traduit une période sans défaillance cohérente avec la première défaillance à {{t_min_obs}} cycles, $\beta = {{w3_beta}} > 1$ un taux croissant, et c'est la loi de référence du cours [cite:benhmida]. L'ajustement 2P avec censure donne une échelle plus grande ($\eta = {{mvc_eta}}$ cycles), car les moteurs censurés ont survécu au moins jusqu'à leur dernier cycle. Le [@tab:fiabilite_indicateurs] donne les indicateurs du modèle retenu.
+La loi exponentielle et la Weibull 2P (MV, $\beta = {{mv_beta}}$, $p = {{mv_ks_p}}$) sont rejetées. La Weibull 3P et la log-normale sont acceptées et équivalentes ($\Delta\mathrm{AIC} = {{delta_aic}}$). La **Weibull 3P est retenue** : $\gamma = {{w3_gamma}}$ cycles traduit une période sans défaillance cohérente avec la première défaillance à {{t_min_obs}} cycles, $\beta = {{w3_beta}} > 1$ un taux croissant, et c'est la loi de référence du cours [cite:benhmida]. Ajustée avec censure sur les {{n_unites}} unités, la Weibull 3P donne une forme voisine ($\beta = {{w3c_beta}}$, $\gamma = {{w3c_gamma}}$ cycles) mais une échelle plus grande ($\eta = {{w3c_eta}}$ cycles), comme la Weibull 2P avec censure ($\eta = {{mvc_eta}}$ cycles) ; le choix entre ces deux ajustements est tranché au [@sec:validation-fiabilite]. Le [@tab:fiabilite_indicateurs] donne les indicateurs du modèle retenu et leurs IC bootstrap.
 
 !tableau[fiabilite_indicateurs]
 
-$B_{50}$ est proche de la médiane KM, ce qui confirme l'accord des deux approches au centre de la distribution. La [@fig:fiabilite_densite_repartition] situe $B_{10}$ et $B_{50}$ sur la densité et la fonction de répartition.
+$B_{50}$ est proche de la médiane KM, ce qui confirme l'accord des deux approches au centre de la distribution. Les IC restent étroits : $B_{10}$ est connu à quelques cycles près, ce qui suffit pour fixer une politique préventive. La [@fig:fiabilite_densite_repartition] situe $B_{10}$ et $B_{50}$ sur la densité et la fonction de répartition.
 
 !figure[fiabilite_densite_repartition](Densité de défaillance et fonction de répartition de la loi de Weibull 3P, avec les durées B10 et B50.)
+
+### Validation sur les durées de vie réelles {#sec:validation-fiabilite}
+
+Le [@tab:fiabilite_validation] confronte les estimations aux durées de vie réelles des {{n_moteurs_test}} moteurs de test, qui n'ont servi à aucun ajustement.
+
+!tableau[fiabilite_validation]
+
+La **Weibull 3P retenue est validée** : elle est acceptée sur ces durées qu'elle n'a jamais vues ($p = {{val_ks_p_complet}}$), et la moyenne, $B_{10}$ et $B_{50}$ réels tombent tous dans ses IC bootstrap. À l'inverse, l'ajustement avec censure **surestime les durées de vie** et il est rejeté ($p = {{val_ks_p_censure}}$), tout comme l'aire sous la courbe KM ({{mttf_km}} cycles) dépasse la durée de vie moyenne réelle.
+
+La cause est une **censure informative**. L'instant de censure d'un moteur de test est fortement corrélé à sa durée de vie réelle ($r = {{corr_censure}}$) : chaque série est coupée entre {{frac_obs_min}} % et {{frac_obs_max}} % de la vie du moteur, en moyenne à {{frac_obs_moy}} %. Un moteur qui vit longtemps est donc aussi observé longtemps, ce qui contredit l'hypothèse de KM et de la MV avec censure et biaise leurs estimations vers le haut. Sur FD001, ajuster la loi sur les seules défaillances complètes est donc le bon choix.
 
 ## Disponibilité et remplacement préventif {#sec:res-fmds02}
 

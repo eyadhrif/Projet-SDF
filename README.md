@@ -124,6 +124,9 @@ tests/                         Suite de tests pytest (+ frontend/tests : Playwri
 | Weibull 2P par **MV** | β = 4,41, η = 225,0, **test KS p = 0,013, rejeté** |
 | Weibull 2P par MV avec censure | β = 4,82 [4,22 ; 5,42], η = 236,6 |
 | **Weibull 3P par MV (retenue)** | **β = 1,83, η = 91,3, γ = 125,2 cycles**, KS p = 0,32, accepté |
+| Weibull 3P par MV avec censure (version 2) | β = 1,97, η = 102,4, γ = 124,8 ; MTTF 215,5 : surestime les durées de vie |
+
+**Version 2 : intervalles de confiance et validation.** IC à 95 % par bootstrap (1 000 rééchantillonnages) : MTTF ∈ [197,7 ; 215,4], B10 ∈ [146,7 ; 160,4], B50 ∈ [190,7 ; 208,9] cycles. Les durées de vie réelles des 100 moteurs de test (dernier cycle + RUL réelle), jamais utilisées pour l'ajustement, valident la Weibull 3P retenue (KS p = 0,74 ; moyenne réelle 206,5 cycles) et rejettent l'ajustement avec censure (p = 0,026). La cause : la censure est **informative**, l'instant de censure étant corrélé à la durée de vie réelle (r = 0,65).
 
 **Choix du modèle.** Le diagramme de Weibull est **courbé** (R² = 0,89), et aucune défaillance ne survient avant 128 cycles. Ces deux signes indiquent un **paramètre de position γ > 0**.
 
@@ -203,7 +206,7 @@ La Weibull 3P et la log-normale sont équivalentes (ΔAIC < 1). On retient la We
 - Le modèle de dégradation est biaisé vers des prédictions tardives (+13,5 cycles)
 - Son intervalle 10–90 % ne couvre le RUL réel que dans 54 % des cas, ce qui veut dire que l'incertitude est sous-estimée
 - Calibration (A6, sans changer le modèle) : couverture de 35 % pour l'intervalle 25–75 % et de 59 % pour 5–95 % ; biais le plus fort (+21,4 cycles) pour un RUL réel entre 50 et 100 cycles
-- La Weibull 3P retenue est ajustée sur les seules défaillances, sans les moteurs censurés (voir le rapport, chapitre 8)
+- La censure des moteurs de test est informative (version 2) : Kaplan-Meier et la MV avec censure surestiment les durées de vie ; la Weibull 3P retenue, ajustée sur les défaillances complètes, est validée sur les durées réelles
 - **Piste d'amélioration :** remplacer le polynôme par un modèle exponentiel, comme `exponentialDegradationModel` de la PdM Toolbox
 
 ---

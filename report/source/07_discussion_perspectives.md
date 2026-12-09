@@ -18,7 +18,7 @@ Ce chapitre interprète les résultats dans le contexte industriel, en présente
 
 - **Hypothèses simulées.** Les temps de réparation, la conversion d'un cycle en {{h_par_cycle}} h et le rapport de coûts sont supposés : la maintenabilité, la disponibilité et le coût illustrent la démarche, sans valeur industrielle.
 - **Un seul sous-ensemble.** FD001 n'a qu'une condition opératoire et un mode de défaillance ; les conclusions ne s'étendent pas telles quelles à FD002–FD004.
-- **Weibull 3P ajustée sans censure.** L'aire sous la courbe KM ({{mttf_km}} cycles) dépasse le MTTF du modèle ({{mttf}} cycles) : le modèle sous-estime probablement un peu les durées de vie.
+- **Censure informative.** Les moteurs de test sont observés pendant une fraction de leur vie qui dépend de cette vie : l'estimateur KM et la MV avec censure sont biaisés vers le haut sur ce jeu. La loi retenue, ajustée sur les défaillances complètes, n'est pas touchée, mais une étude sur d'autres données devrait d'abord contrôler cette hypothèse.
 - **Biais et sous-couverture du modèle de dégradation.** La base polynomiale extrapole mal une dégradation qui s'accélère, le bruit n'est pas propagé et le seuil est estimé sur des valeurs ajustées ; ce modèle ne doit pas décider seul.
 - **Seuil du classifieur.** Le rappel de test est faible au seuil par défaut ; ce seuil devrait refléter le coût relatif d'une défaillance manquée et d'une fausse alerte.
 - **Évaluation ponctuelle de la RUL.** Seul le dernier cycle de chaque moteur de test est évalué ; le suivi au fil de la vie n'est illustré que sur un exemple.
@@ -29,7 +29,7 @@ Cinq travaux futurs sont prioritaires ; aucun n'est réalisé à ce stade.
 
 - **Modèle de dégradation exponentiel ou de Wiener.** Remplacer la base polynomiale par un modèle exponentiel à coefficients aléatoires ou un processus de Wiener à dérive non linéaire [cite:gebraeel2005,si2012] devrait réduire le biais tardif, en comparant RMSE, biais et score NASA sur les mêmes moteurs.
 - **Intervalles calibrés.** Propager le bruit de mesure dans les trajectoires puis recalibrer les intervalles sur des moteurs réservés, par exemple par prédiction conforme, viserait une couverture proche du niveau nominal.
-- **Weibull 3P avec censure et incertitude des $B_p$.** Ajuster la loi retenue par MV avec censure et donner des IC de $B_{10}$ et $B_{50}$ par bootstrap [cite:efron1979] lèverait la limite principale de l'analyse de fiabilité.
+- **Seuil de décision et sensibilité.** Fixer le seuil du classifieur à partir du coût relatif d'une défaillance manquée et d'une fausse alerte, puis mesurer la sensibilité des résultats au seuil de criticité, à la taille de fenêtre et aux hypothèses de réparation, rendrait les décisions plus robustes.
 - **Conditions opératoires multiples.** Étendre l'étude à FD002 et FD004, avec une normalisation par condition et un modèle de Cox [cite:cox1972], rendrait les modèles transposables à des usages variés.
 - **Données et coûts réels.** Remplacer les hypothèses simulées par des temps de réparation et des coûts réels permettrait une véritable étude économique du préventif et du prédictif.
 

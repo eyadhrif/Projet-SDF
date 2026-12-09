@@ -54,35 +54,60 @@ Weibull 3P & 3 & \ensuremath{-}516,52 & 1\,039,03 & 0,094 & 0,319 & acceptée \\
 \caption{Adéquation des lois candidates (MV sur les durées complètes)}\label{tab:fiabilite_adequation}
 \end{table}
 
-La loi exponentielle et la Weibull 2P (MV, $\beta = 4{,}41$, $p = 0{,}013$) sont rejetées. La Weibull 3P et la log-normale sont acceptées et équivalentes ($\Delta\mathrm{AIC} = 0{,}12$). La \textbf{Weibull 3P est retenue} : $\gamma = 125{,}2$ cycles traduit une période sans défaillance cohérente avec la première défaillance à 128 cycles, $\beta = 1{,}83 > 1$ un taux croissant, et c'est la loi de référence du cours \cite{benhmida}. L'ajustement 2P avec censure donne une échelle plus grande ($\eta = 236{,}6$ cycles), car les moteurs censurés ont survécu au moins jusqu'à leur dernier cycle. Le tableau~\ref{tab:fiabilite_indicateurs} donne les indicateurs du modèle retenu.
+La loi exponentielle et la Weibull 2P (MV, $\beta = 4{,}41$, $p = 0{,}013$) sont rejetées. La Weibull 3P et la log-normale sont acceptées et équivalentes ($\Delta\mathrm{AIC} = 0{,}12$). La \textbf{Weibull 3P est retenue} : $\gamma = 125{,}2$ cycles traduit une période sans défaillance cohérente avec la première défaillance à 128 cycles, $\beta = 1{,}83 > 1$ un taux croissant, et c'est la loi de référence du cours \cite{benhmida}. Ajustée avec censure sur les 200 unités, la Weibull 3P donne une forme voisine ($\beta = 1{,}97$, $\gamma = 124{,}8$ cycles) mais une échelle plus grande ($\eta = 102{,}4$ cycles), comme la Weibull 2P avec censure ($\eta = 236{,}6$ cycles) ; le choix entre ces deux ajustements est tranché au section~\ref{sec:validation-fiabilite}. Le tableau~\ref{tab:fiabilite_indicateurs} donne les indicateurs du modèle retenu et leurs IC bootstrap.
 
 \begin{table}[htbp]
 \centering\small
 \begin{adjustbox}{max width=\linewidth,center}
-\begin{tabular}{lrl}
+\begin{tabular}{lrcl}
 \toprule
-Indicateur & Valeur & Source \\
+Indicateur & Valeur & IC 95 \% (bootstrap) & Source \\
 \midrule
-MTTF = \ensuremath{\gamma} + \ensuremath{\eta}·\ensuremath{\Gamma}(1 + 1/\ensuremath{\beta}) & 206,3 cycles & Weibull 3P \\
-B1 (1 \% de défaillances) & 132,6 cycles & Weibull 3P \\
-B10 (10 \%) & 151,9 cycles & Weibull 3P \\
-B50 (médiane) & 199,9 cycles & Weibull 3P \\
-Médiane de survie & 202 cycles & Kaplan-Meier \\
-Aire sous la courbe de survie & 214,3 cycles & Kaplan-Meier \\
-Première défaillance observée & 128 cycles & données \\
+MTTF = \ensuremath{\gamma} + \ensuremath{\eta}·\ensuremath{\Gamma}(1 + 1/\ensuremath{\beta}) & 206,3 cycles & [197,7 ; 215,4] & Weibull 3P \\
+B1 (1 \% de défaillances) & 132,6 cycles & — & Weibull 3P \\
+B10 (10 \%) & 151,9 cycles & [146,7 ; 160,4] & Weibull 3P \\
+B50 (médiane) & 199,9 cycles & [190,7 ; 208,9] & Weibull 3P \\
+Médiane de survie & 202 cycles & — & Kaplan-Meier \\
+Aire sous la courbe de survie & 214,3 cycles & — & Kaplan-Meier \\
+Première défaillance observée & 128 cycles & — & données \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\caption{Indicateurs de fiabilité}\label{tab:fiabilite_indicateurs}
+\caption{Indicateurs de fiabilité et intervalles de confiance à 95 \% (bootstrap)}\label{tab:fiabilite_indicateurs}
 \end{table}
 
-$B_{50}$ est proche de la médiane KM, ce qui confirme l'accord des deux approches au centre de la distribution. La figure~\ref{fig:fiabilite_densite_repartition} situe $B_{10}$ et $B_{50}$ sur la densité et la fonction de répartition.
+$B_{50}$ est proche de la médiane KM, ce qui confirme l'accord des deux approches au centre de la distribution. Les IC restent étroits : $B_{10}$ est connu à quelques cycles près, ce qui suffit pour fixer une politique préventive. La figure~\ref{fig:fiabilite_densite_repartition} situe $B_{10}$ et $B_{50}$ sur la densité et la fonction de répartition.
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=1\linewidth]{figures/fiabilite_densite_repartition.pdf}
 \caption{Densité de défaillance et fonction de répartition de la loi de Weibull 3P, avec les durées B10 et B50.}\label{fig:fiabilite_densite_repartition}
 \end{figure}
+
+\subsection{Validation sur les durées de vie réelles}\label{sec:validation-fiabilite}
+
+Le tableau~\ref{tab:fiabilite_validation} confronte les estimations aux durées de vie réelles des 100 moteurs de test, qui n'ont servi à aucun ajustement.
+
+\begin{table}[htbp]
+\centering\small
+\begin{adjustbox}{max width=\linewidth,center}
+\begin{tabular}{lrrrl}
+\toprule
+Estimation & MTTF & B10 & B50 & KS sur les durées réelles \\
+\midrule
+Weibull 3P, 100 défaillances (retenue) & 206,3 & 151,9 & 199,9 & p = 0,74 \\
+Weibull 3P, MV avec censure (200 unités) & 215,5 & 157,5 & 209,8 & p = 0,026 \\
+Kaplan-Meier avec censure & 214,3 & — & 202 & — \\
+\textbf{Durées réelles des moteurs de test} & \textbf{206,5} & \textbf{153} & \textbf{199} & référence \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\caption{Validation sur les durées de vie réelles des moteurs de test (non utilisées pour l'ajustement)}\label{tab:fiabilite_validation}
+\end{table}
+
+La \textbf{Weibull 3P retenue est validée} : elle est acceptée sur ces durées qu'elle n'a jamais vues ($p = 0{,}74$), et la moyenne, $B_{10}$ et $B_{50}$ réels tombent tous dans ses IC bootstrap. À l'inverse, l'ajustement avec censure \textbf{surestime les durées de vie} et il est rejeté ($p = 0{,}026$), tout comme l'aire sous la courbe KM (214,3 cycles) dépasse la durée de vie moyenne réelle.
+
+La cause est une \textbf{censure informative}. L'instant de censure d'un moteur de test est fortement corrélé à sa durée de vie réelle ($r = 0{,}65$) : chaque série est coupée entre 21 \% et 97 \% de la vie du moteur, en moyenne à 63 \%. Un moteur qui vit longtemps est donc aussi observé longtemps, ce qui contredit l'hypothèse de KM et de la MV avec censure et biaise leurs estimations vers le haut. Sur FD001, ajuster la loi sur les seules défaillances complètes est donc le bon choix.
 
 \section{Disponibilité et remplacement préventif}\label{sec:res-fmds02}
 
@@ -228,7 +253,7 @@ La page consacrée à la RUL (figure~\ref{fig:dashboard_rul}) compare les deux m
 
 \section{Reproductibilité}\label{sec:reproductibilite}
 
-Toutes les étapes aléatoires utilisent des graines fixées, et chaque exécution enregistre les versions des bibliothèques (Python 3.12.10, scikit-learn 1.9.1, PyTorch 2.15.0). Le réentraînement du LSTM variant légèrement d'une machine à l'autre, les résultats publiés correspondent au modèle sauvegardé. Une suite de tests automatiques vérifie les méthodes, l'absence de fuite entre moteurs et la concordance de chaque nombre du rapport avec sa source.
+Toutes les étapes aléatoires utilisent des graines fixées, et chaque exécution enregistre les versions des bibliothèques (Python 3.13.18, scikit-learn 1.9.1, PyTorch 2.15.0). Le réentraînement du LSTM variant légèrement d'une machine à l'autre, les résultats publiés correspondent au modèle sauvegardé. Une suite de tests automatiques vérifie les méthodes, l'absence de fuite entre moteurs et la concordance de chaque nombre du rapport avec sa source.
 
 \chapconclusion
 

@@ -12,7 +12,7 @@ Soient $t_1 < t_2 < \dots$ les instants de défaillance, $d_i$ le nombre de déf
 
 $$\hat R(t) = \prod_{t_i \le t} \left(1 - \frac{d_i}{n_i}\right). $$ {#eq:km}
 
-Une unité censurée sort de l'effectif à risque sans être comptée comme défaillance. L'IC à $95\,\%$ utilise la variance de Greenwood [cite:greenwood1926] sur l'échelle $\log(-\log \hat R)$. La censure est supposée non informative, ce que justifie le tirage indépendant des instants de troncature dans C-MAPSS [cite:saxena2008damage]. Le taux cumulé de Nelson-Aalen, lissé par un noyau d'Epanechnikov de {{na_largeur_noyau}} cycles, donne la forme de $\lambda(t)$ sans supposer de loi.
+Une unité censurée sort de l'effectif à risque sans être comptée comme défaillance. L'IC à $95\,\%$ utilise la variance de Greenwood [cite:greenwood1926] sur l'échelle $\log(-\log \hat R)$. Cette estimation suppose une censure non informative : l'instant où un moteur sort de l'observation ne doit pas dépendre de sa durée de vie. Cette hypothèse est vérifiée au [@sec:validation-fiabilite]. Le taux cumulé de Nelson-Aalen, lissé par un noyau d'Epanechnikov de {{na_largeur_noyau}} cycles, donne la forme de $\lambda(t)$ sans supposer de loi.
 
 ### Lois paramétriques
 
@@ -24,13 +24,19 @@ avec $\beta$ la forme, $\eta$ l'échelle et $\gamma$ la position, durée sans d�
 
 $$\hat F_i = \frac{i - 0{,}3}{n + 0{,}4}, \qquad \ln\!\big(-\ln(1-\hat F_i)\big) = \beta \ln t_i - \beta \ln \eta . $$ {#eq:bernard}
 
-Une courbure du diagramme signale un $\gamma$ non nul. Par **MV**, la log-vraisemblance $\ell = \sum_i [\delta_i \ln f(t_i) + (1-\delta_i) \ln R(t_i)]$ est maximisée. La loi 2P est ajustée avec censure sur les {{n_unites}} unités (bibliothèque lifelines [cite:davidsonpilon2019]). Les quatre lois candidates, exponentielle, Weibull 2P, log-normale et Weibull 3P, sont comparées sur les {{n_defaillances}} durées de défaillance complètes : **la Weibull 3P retenue est donc ajustée sans les censures**, limite discutée au [@sec:limites]. L'adéquation est jugée par le test KS au seuil de $5\,\%$, et les lois sont comparées par $\mathrm{AIC} = 2k - 2\ell$ ; un écart inférieur à deux unités les rend équivalentes.
+Une courbure du diagramme signale un $\gamma$ non nul. Par **MV**, la log-vraisemblance $\ell = \sum_i [\delta_i \ln f(t_i) + (1-\delta_i) \ln R(t_i)]$ est maximisée. Les lois 2P et 3P sont aussi ajustées avec censure sur les {{n_unites}} unités, la première avec la bibliothèque lifelines [cite:davidsonpilon2019], la seconde par optimisation directe de $\ell$. Les quatre lois candidates, exponentielle, Weibull 2P, log-normale et Weibull 3P, sont comparées sur les {{n_defaillances}} durées de défaillance complètes. L'adéquation est jugée par le test KS au seuil de $5\,\%$, et les lois sont comparées par $\mathrm{AIC} = 2k - 2\ell$ ; un écart inférieur à deux unités les rend équivalentes.
 
 ### Indicateurs dérivés
 
 Pour la Weibull 3P, le MTTF et la durée $B_p$ valent
 
 $$\mathrm{MTTF} = \gamma + \eta\, \Gamma\!\left(1 + \frac{1}{\beta}\right), \qquad B_p = \gamma + \eta \big(-\ln(1-p)\big)^{1/\beta}. $$ {#eq:mttf}
+
+### Incertitude et validation externe
+
+L'incertitude des paramètres et des indicateurs est estimée par bootstrap non paramétrique [cite:efron1979] : {{n_bootstrap}} échantillons sont tirés avec remise parmi les {{n_defaillances}} durées de défaillance, la loi est réajustée sur chacun, et l'IC à $95\,\%$ est formé des quantiles $2{,}5\,\%$ et $97{,}5\,\%$ des valeurs obtenues.
+
+Le jeu FD001 fournit aussi la RUL réelle des moteurs de test, donc leur durée de vie réelle, égale au dernier cycle observé plus la RUL réelle. Ces durées ne servent à aucun ajustement ; elles permettent une validation externe des modèles de fiabilité par le test KS et un contrôle direct de l'hypothèse de censure non informative, par la corrélation entre l'instant de censure et la durée de vie réelle.
 
 ## Maintenabilité, disponibilité et remplacement préventif {#sec:fmds02}
 

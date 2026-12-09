@@ -50,9 +50,19 @@ Première version du rapport scientifique, fondée uniquement sur les travaux r�
 - Loi de Weibull 3P ajustée sans les moteurs censurés.
 - Temps de réparation et coûts simulés ; un seul sous-ensemble (FD001).
 
-## Version 2 — « Approfondir et améliorer » (prévue)
+## Version 2 — « Approfondir et améliorer » (en cours)
 
-Pistes prioritaires, détaillées au chapitre Perspectives : modèle de dégradation exponentiel ou à processus de Wiener, intervalles recalibrés, Weibull 3P avec censure et intervalles de confiance des durées B10 et B50, extension à FD002 et FD004, explicabilité.
+### Étape 1 : loi de fiabilité avec censure, IC bootstrap et validation externe (fait)
+
+- **Ajouté (`backend/pipeline/fmds.py`)** : Weibull 3P par MV avec censure sur les 200 unités ; comparaison par AIC des quatre lois ajustées avec censure ; IC à 95 % par bootstrap (1 000 rééchantillonnages, graine 42) de β, γ, η, MTTF, B10 et B50 ; validation sur les durées de vie réelles des moteurs de test (dernier cycle + RUL réelle, jamais utilisées pour l'ajustement) ; test de l'indépendance entre censure et durée de vie. `run_all.py` passe désormais les RUL réelles à `compute_fmds`.
+- **Résultat principal** : la censure de FD001 est **informative** (corrélation 0,65 entre l'instant de censure et la durée de vie réelle). L'ajustement avec censure surestime les durées de vie (MTTF 215,5 contre 206,5 réels, KS p = 0,026), comme l'aire sous la courbe de Kaplan-Meier (214,3). La Weibull 3P ajustée sur les 100 défaillances complètes est validée sur les durées réelles (KS p = 0,74) et **reste le modèle retenu** (`MODELE_RETENU = "complet"`).
+- **Aucun chiffre de la version 1 ne change** : MTTF, B10, B50, disponibilité, T* et gain du préventif sont identiques.
+- **Rapport** : nouvelle sous-section « Validation sur les durées de vie réelles » (chapitre 3), IC bootstrap dans le tableau des indicateurs, nouveau tableau `fiabilite_validation`, méthode décrite au chapitre 2 ; la limite « Weibull 3P ajustée sans censure » est remplacée par « censure informative » ; ce travail futur est retiré de la liste.
+- **Tests** : neuf tests ajoutés à `tests/test_fmds.py` (cas simulé connu avec censure indépendante, cohérence avec la MV sans censure, bootstrap reproductible, validation externe, censure informative, non-régression). `test_sortie_identique_au_json` compare maintenant la sortie calculée avec les RUL réelles, comme dans `run_all.py`.
+
+### Étapes suivantes
+
+Modèle de dégradation exponentiel ou à processus de Wiener, intervalles recalibrés, seuil du classifieur fixé par les coûts, analyses de sensibilité.
 
 ## Version 3 — « Consolider et industrialiser » (prévue)
 

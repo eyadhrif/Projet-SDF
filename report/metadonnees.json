@@ -5,11 +5,14 @@
  "type": "Projet de Sûreté de Fonctionnement et Maintenance",
  "formation": "Troisième année — Génie Mathématiques Appliquées et Modélisation (GMAM 3)",
  "presente_par": "Réalisé par :",
- "auteurs": ["Salma Moueddeb", "Eya Dhrif"],
+ "auteurs": [
+  "Salma Moueddeb",
+  "Eya Dhrif"
+ ],
  "titre": "Estimation des indices FMDS et maintenance prédictive",
  "sous_titre": "d'une flotte de turboréacteurs simulés (NASA C-MAPSS FD001)",
  "encadrant": "M. Fayçal Ben Hmida",
  "annee": "2026–2027",
- "version": "Rapport de projet",
+ "version": "Rapport de projet — Version 2",
  "entete": "FMDS et maintenance prédictive"
 }
