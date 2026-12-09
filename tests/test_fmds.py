@@ -3,6 +3,7 @@
 1. Validation sur des cas connus (données simulées dont on connaît la vraie loi, exemple à la main)
 2. Propriétés mathématiques des fonctions de fiabilité, de disponibilité et de coût
 3. Non-régression : chiffres de la section 1 du prompt maître, avec tolérances explicites
+4. Version 2 : Weibull 3P par MV avec censure, IC bootstrap, validation sur les durées réelles de test
 """
 import numpy as np
 import pandas as pd
@@ -316,7 +317,107 @@ def test_hypotheses_exportees(out):
     assert "censur" in a["censoring"]
 
 
-def test_sortie_identique_au_json(out, results):
-    """compute_fmds est déterministe : sa sortie = fmds.json commité (hors bloc dataset, ajouté par run_all)."""
+def test_sortie_identique_au_json(out_v2, results):
+    """compute_fmds est déterministe : sa sortie = fmds.json commité (hors bloc dataset, ajouté par run_all).
+
+    Version 2 : run_all.py passe désormais les RUL réelles de test (bloc validation_test),
+    d'où la comparaison avec out_v2 au lieu de out."""
     ref = {k: v for k, v in results["fmds"].items() if k != "dataset"}
-    assert out == ref
+    assert out_v2 == ref
+
+
+# ================================================================ 4. version 2
+from pipeline.fmds import (weibull3_mv_censure, bootstrap_weibull3, validation_vraies_durees,
+                           comparaison_censure)
+
+
+@pytest.fixture(scope="module")
+def vraie_rul(fd001):
+    return fd001[2].sort_values("unit")["RUL"].values
+
+
+@pytest.fixture(scope="module")
+def out_v2(life, vraie_rul):
+    """Sortie de compute_fmds avec les RUL réelles, comme dans run_all.py."""
+    return compute_fmds(life, vraie_rul)
+
+
+def test_mv_censure_retrouve_weibull3_simulee():
+    """Cas connu : Weibull 3P (β = 2, γ = 50, η = 100) et censure aléatoire indépendante."""
+    rng = np.random.default_rng(3)
+    vie = 50 + stats.weibull_min.rvs(2.0, scale=100, size=3000, random_state=rng)
+    cens = rng.uniform(20, 400, size=3000)
+    t, d = np.minimum(vie, cens), (vie <= cens).astype(int)
+    (b, g, e), _ = weibull3_mv_censure(life_df(t, d))
+    assert b == pytest.approx(2.0, rel=0.08)
+    assert g == pytest.approx(50, abs=4)
+    assert e == pytest.approx(100, rel=0.06)
+
+
+def test_mv_censure_sans_censure_egale_mv_complete(life):
+    """Sans unité censurée, la vraisemblance avec censure se réduit à celle des durées complètes."""
+    complet = life[life.status == 1]
+    (b, g, e), _ = weibull3_mv_censure(complet)
+    _, params = model_comparison(complet["time"].values.astype(float))
+    b0, g0, e0 = params["Weibull 3P"]
+    assert (b, g, e) == pytest.approx((b0, g0, e0), rel=2e-3)
+
+
+def test_bootstrap_reproductible_et_encadre_l_estimation(out):
+    fi = out["fiabilite"]
+    ic = fi["ic_bootstrap"]
+    for k, v in (("beta", fi["w3"]["beta"]), ("gamma", fi["w3"]["gamma"]), ("eta", fi["w3"]["eta"]),
+                 ("mttf", fi["mttf"]), ("b10", fi["b10"]), ("b50", fi["b50"])):
+        assert ic[k][0] < v < ic[k][1], k
+    assert fi["n_bootstrap"] == fmds.N_BOOTSTRAP
+
+
+def test_bootstrap_meme_graine_meme_resultat():
+    t = np.array([130., 150, 160, 175, 190, 200, 210, 230, 250, 280])
+    d = np.ones(len(t), int)
+    a = bootstrap_weibull3(t, d, (1.8, 120, 90), n_boot=30, seed=7)
+    b = bootstrap_weibull3(t, d, (1.8, 120, 90), n_boot=30, seed=7)
+    assert a == b
+
+
+def test_comparaison_censure_ordre_aic(out):
+    comp = {c["model"]: c for c in out["fiabilite"]["comparison_censure"]}
+    assert comp["Exponentielle"]["aic"] > comp["Weibull 2P"]["aic"] > comp["Weibull 3P"]["aic"]
+    assert abs(comp["Weibull 3P"]["aic"] - comp["Log-normale"]["aic"]) < 2
+
+
+def test_modele_retenu_valide_sur_durees_reelles(out_v2):
+    """Les durées réelles des moteurs de test ne servent à aucun ajustement : validation externe."""
+    va = out_v2["fiabilite"]["validation_test"]
+    assert va["n"] == 100
+    assert va["complet"]["ks_p"] > 0.05            # Weibull 3P sur les 100 défaillances : acceptée
+    assert va["censure"]["ks_p"] < 0.05            # Weibull 3P avec censure : rejetée
+    ic = out_v2["fiabilite"]["ic_bootstrap"]
+    assert ic["mttf"][0] < va["moyenne"] < ic["mttf"][1]
+    assert ic["b10"][0] < va["b10_emp"] < ic["b10"][1]
+    assert ic["b50"][0] < va["b50_emp"] < ic["b50"][1]
+
+
+def test_censure_informative_documentee(out_v2):
+    """La troncature des séries de test dépend de la durée de vie : la censure est informative,
+    ce qui biaise vers le haut Kaplan-Meier et la MV avec censure."""
+    fi = out_v2["fiabilite"]
+    ind = fi["validation_test"]["independance_censure"]
+    assert ind["corr"] > 0.5 and ind["p"] < 1e-6
+    assert fi["mttf_km"] > fi["validation_test"]["moyenne"]
+    assert fi["w3_censure"]["mttf"] > fi["validation_test"]["moyenne"]
+
+
+def test_modele_retenu_par_defaut():
+    assert fmds.MODELE_RETENU == "complet"
+
+
+def test_non_regression_version2(results):
+    fi = results["fmds"]["fiabilite"]
+    assert fi["w3_censure"]["beta"] == pytest.approx(1.97, abs=TOL["beta"])
+    assert fi["w3_censure"]["mttf"] == pytest.approx(215.5, abs=0.5)
+    assert fi["ic_bootstrap"]["b10"] == pytest.approx([146.7, 160.4], abs=0.5)
+    assert fi["ic_bootstrap"]["b50"] == pytest.approx([190.7, 208.9], abs=0.5)
+    assert fi["validation_test"]["complet"]["ks_p"] == pytest.approx(0.74, abs=0.01)
+    assert fi["validation_test"]["independance_censure"]["corr"] == pytest.approx(0.65, abs=0.01)
+

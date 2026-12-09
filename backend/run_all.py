@@ -135,7 +135,8 @@ def main(argv=None):
 
     # ------------------------------------------------------------ Sprint 1
     print("[S1] Indices FMDS")
-    fmds = compute_fmds(life)
+    # version 2 : les RUL réelles de test servent uniquement à valider la loi de fiabilité
+    fmds = compute_fmds(life, rul_end.sort_values("unit")["RUL"].values)
     fmds["dataset"] = {
         "name": "NASA C-MAPSS FD001", "train_units": int(train.unit.nunique()),
         "test_units": int(test.unit.nunique()), "train_rows": int(len(train)),

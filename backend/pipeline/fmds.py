@@ -1,6 +1,8 @@
 """Sprint 1 — Estimation des indices FMDS.
 
-FMDS-01 (Eya)   : Fiabilité — Kaplan-Meier + IC, Nelson-Aalen, Weibull (MCO et MV), adéquation
+FMDS-01 (Eya)   : Fiabilité — Kaplan-Meier + IC, Nelson-Aalen, Weibull (MCO et MV), adéquation ;
+                  version 2 : Weibull 3P par MV avec censure, IC bootstrap de β, γ, η, MTTF, B10, B50,
+                  validation sur les vraies durées de vie des moteurs de test, test de la censure
 FMDS-02 (Salma) : Maintenabilité (log-normale), MTBF / MTTR, disponibilité, politique de
                   remplacement préventif
 Méthodes alignées sur le cours « Estimation des indices FMDS » (F. Ben Hmida).
@@ -19,6 +21,10 @@ TTR_SIGMA = 0.6                # écart-type du log du temps de réparation
 COST_PREVENTIVE = 1.0          # coût relatif d'un remplacement préventif
 COST_CORRECTIVE = 5.0          # coût relatif d'une défaillance en service
 SEED = 42
+N_BOOTSTRAP = 1000             # rééchantillonnages pour les IC bootstrap (version 2)
+MODELE_RETENU = "complet"      # "complet" : Weibull 3P sur les 100 défaillances complètes
+                               # "censure" : Weibull 3P par MV avec censure sur les 200 unités
+                               # (rejeté en version 2 : la censure de FD001 est informative)
 
 
 def _r(x, n=4):
@@ -91,6 +97,90 @@ def model_comparison(c: np.ndarray):
     return out, params
 
 
+def _nll_weibull3(p, t, d):
+    """Opposé de la log-vraisemblance Weibull 3P avec censure à droite (d = 1 : défaillance)."""
+    b, g, e = p
+    if b <= 0 or e <= 0 or g < 0 or g >= t[d == 1].min():
+        return 1e12
+    x = np.maximum((t - g) / e, 0)
+    xf = np.maximum(x[d == 1], 1e-300)
+    return -(np.sum(np.log(b / e) + (b - 1) * np.log(xf) - xf ** b) - np.sum(x[d == 0] ** b))
+
+
+def _fit_weibull3(t, d, starts):
+    best = None
+    for x0 in starts:
+        r = optimize.minimize(_nll_weibull3, x0, args=(t, d), method="Nelder-Mead",
+                              options=dict(maxiter=4000, xatol=1e-6, fatol=1e-8))
+        if best is None or r.fun < best.fun:
+            best = r
+    return best.x, -best.fun
+
+
+_DEPARTS = [[b, g, e] for b in (1.5, 2.0, 3.0) for g in (0.0, 100.0, 120.0) for e in (100.0, 150.0)]
+
+
+def weibull3_mv_censure(life: pd.DataFrame):
+    """Weibull 3P par MV sur toutes les unités : défaillances (densité f) et censures (fiabilité R)."""
+    t = life["time"].values.astype(float)
+    d = life["status"].values.astype(int)
+    return _fit_weibull3(t, d, _DEPARTS)
+
+
+def bootstrap_weibull3(t0, d0, x_hat, n_boot=N_BOOTSTRAP, seed=SEED):
+    """IC 95 % par bootstrap non paramétrique : tirage avec remise des unités puis réajustement."""
+    rng = np.random.default_rng(seed)
+    b, g, e = x_hat
+    rows = []
+    for _ in range(n_boot):
+        i = rng.integers(0, len(t0), len(t0))
+        t, d = t0[i], d0[i]
+        x, _ = _fit_weibull3(t, d, [[b, min(g, t[d == 1].min() - 1), e]])
+        W = Weibull3(*x)
+        rows.append([x[0], x[1], x[2], W.mttf(), W.quantile(0.10), W.quantile(0.50)])
+    lo, hi = np.percentile(np.array(rows), [2.5, 97.5], axis=0)
+    noms = ["beta", "gamma", "eta", "mttf", "b10", "b50"]
+    return {k: [_r(a, 2), _r(c, 2)] for k, a, c in zip(noms, lo, hi)}
+
+
+def comparaison_censure(life: pd.DataFrame, ll_w3):
+    """Comparaison par AIC des lois ajustées par MV avec censure sur les 200 unités."""
+    t, d = life["time"], life["status"]
+    out = []
+    for nom, F, k in [("Exponentielle", ExponentialFitter, 1), ("Weibull 2P", WeibullFitter, 2),
+                      ("Log-normale", LogNormalFitter, 2)]:
+        ll = float(F().fit(t, d).log_likelihood_)
+        out.append({"model": nom, "k": k, "loglik": _r(ll, 2), "aic": _r(2 * k - 2 * ll, 2)})
+    out.append({"model": "Weibull 3P", "k": 3, "loglik": _r(ll_w3, 2), "aic": _r(6 - 2 * ll_w3, 2)})
+    return out
+
+
+def ecart_km(km, W):
+    """Écart maximal entre la fiabilité du modèle et l'estimateur de Kaplan-Meier."""
+    sf = km.survival_function_.iloc[:, 0]
+    return float(np.max(np.abs(W.R(sf.index.values) - sf.values)))
+
+
+def validation_vraies_durees(life: pd.DataFrame, vraie_rul: np.ndarray, modeles: dict):
+    """Validation externe : les moteurs de test ont une durée de vie réelle connue
+    (dernier cycle observé + RUL réelle). Ces durées ne servent à aucun ajustement."""
+    test = life[life.status == 0].sort_values("unit")
+    obs = test["time"].values.astype(float)
+    vraies = obs + np.asarray(vraie_rul, float)
+    out = {"n": int(len(vraies)), "moyenne": _r(vraies.mean(), 1),
+           "b10_emp": _r(np.percentile(vraies, 10), 1), "b50_emp": _r(np.percentile(vraies, 50), 1)}
+    for nom, W in modeles.items():
+        ks = stats.kstest(vraies, lambda x, W=W: 1 - W.R(x))
+        out[nom] = {"ks_D": _r(ks.statistic), "ks_p": _r(ks.pvalue), "mttf": _r(W.mttf(), 1)}
+    # La censure est-elle indépendante de la durée de vie ? (hypothèse de KM et de la MV censurée)
+    rho = stats.pearsonr(obs, vraies)
+    out["independance_censure"] = {"corr": _r(rho.statistic, 2), "p": float(f"{rho.pvalue:.2e}"),
+                      "fraction_obs_moy": _r((obs / vraies).mean(), 2),
+                      "fraction_obs_min": _r((obs / vraies).min(), 2),
+                      "fraction_obs_max": _r((obs / vraies).max(), 2)}
+    return out
+
+
 class Weibull3:
     """R(t) = exp(-((t-γ)/η)^β) pour t > γ, 1 sinon."""
     def __init__(self, beta, gamma, eta):
@@ -111,7 +201,7 @@ class Weibull3:
         return self.g + self.e * G(1 + 1 / self.b)
 
 
-def fiabilite(life: pd.DataFrame):
+def fiabilite(life: pd.DataFrame, vraie_rul=None):
     km, km_pts, cens_pts = kaplan_meier(life)
     na_pts, hazard = nelson_aalen(life)
     complete = life[life.status == 1]["time"].values.astype(float)
@@ -122,17 +212,36 @@ def fiabilite(life: pd.DataFrame):
     b2, _, e2 = params["Weibull 2P"]
     _, mv_cens = weibull_mv(life)            # MV Weibull 2P avec censure à droite (pour comparaison)
 
-    # Modèle retenu : Weibull 3P (période sans défaillance γ) — validé par KS
-    b3, g3, e3 = params["Weibull 3P"]
-    W = Weibull3(b3, g3, e3)
+    # Weibull 3P sur les 100 défaillances complètes — validée par KS
+    bc1, gc1, ec1 = params["Weibull 3P"]
+    W_complet = Weibull3(bc1, gc1, ec1)
     ks_w2 = next(d for d in comp if d["model"] == "Weibull 2P")
     ks_w3 = next(d for d in comp if d["model"] == "Weibull 3P")
+
+    # Version 2 : Weibull 3P par MV avec censure sur les 200 unités
+    (bcs, gcs, ecs), ll_cs = weibull3_mv_censure(life)
+    W_censure = Weibull3(bcs, gcs, ecs)
+    ks_cs = stats.kstest(complete, "weibull_min", args=(bcs, gcs, ecs))
+
+    # Modèle retenu (période sans défaillance γ)
+    if MODELE_RETENU == "complet":
+        W, (b3, g3, e3), ks_p3 = W_complet, (bc1, gc1, ec1), ks_w3["ks_p"]
+        t_b = complete
+        d_b = np.ones(len(complete), int)
+    else:
+        W, (b3, g3, e3), ks_p3 = W_censure, (bcs, gcs, ecs), _r(ks_cs.pvalue)
+        t_b = life["time"].values.astype(float)
+        d_b = life["status"].values.astype(int)
+    ic = bootstrap_weibull3(t_b, d_b, (b3, g3, e3))
+    validation = (validation_vraies_durees(life, vraie_rul, {"complet": W_complet, "censure": W_censure})
+                  if vraie_rul is not None else None)
 
     tgrid = np.linspace(0, 400, 201)
     R3, lam3 = W.R(tgrid), W.lam(tgrid)
     curves = [{"t": float(t), "R_w3": _r(r), "R_w2": _r(np.exp(-(t / e2) ** b2)),
                "R_mco": _r(np.exp(-(t / mco["eta"]) ** mco["beta"])),
                "lam": _r(l, 6), "lam_w2": _r((b2 / e2) * (max(t, 1e-9) / e2) ** (b2 - 1), 6),
+               "R_w3cens": _r(float(W_censure.R(t))),
                "F": _r(1 - r), "f": _r(l * r, 6)}
               for t, r, l in zip(tgrid, R3, lam3)]
 
@@ -152,7 +261,15 @@ def fiabilite(life: pd.DataFrame):
         "mv_cens": {"beta": _r(mv_cens["beta"]), "eta": _r(mv_cens["eta"]),
                     "beta_ci": [_r(x) for x in mv_cens["beta_ci"]],
                     "eta_ci": [_r(x) for x in mv_cens["eta_ci"]]},
-        "w3": {"beta": _r(b3), "gamma": _r(g3, 2), "eta": _r(e3, 2), "ks_p": ks_w3["ks_p"]},
+        "w3": {"beta": _r(b3), "gamma": _r(g3, 2), "eta": _r(e3, 2), "ks_p": ks_p3},
+        "w3_censure": {"beta": _r(bcs), "gamma": _r(gcs, 2), "eta": _r(ecs, 2), "loglik": _r(ll_cs, 2),
+                       "ks_p_defaillances": _r(ks_cs.pvalue), "mttf": _r(W_censure.mttf(), 2),
+                       "b10": _r(W_censure.quantile(0.10), 1), "b50": _r(W_censure.quantile(0.50), 1),
+                       "ecart_km": _r(ecart_km(km, W_censure))},
+        "ecart_km": _r(ecart_km(km, W)), "modele_retenu": MODELE_RETENU,
+        "ic_bootstrap": ic, "n_bootstrap": N_BOOTSTRAP,
+        "comparison_censure": comparaison_censure(life, ll_cs),
+        "validation_test": validation,
         "comparison": comp, "retained": "Weibull 3P",
         "mttf": _r(W.mttf(), 2), "mttf_km": _r(km_mean, 2),
         "median_km": _r(float(km.median_survival_time_), 1),
@@ -229,8 +346,8 @@ def remplacement_preventif(W, mttr_corr):
     }
 
 
-def compute_fmds(life: pd.DataFrame):
-    fia, W = fiabilite(life)
+def compute_fmds(life: pd.DataFrame, vraie_rul=None):
+    fia, W = fiabilite(life, vraie_rul)
     mai, mttr_c = maintenabilite(int(life.status.sum()))
     dis = disponibilite(fia["mttf"], mttr_c)
     prev = remplacement_preventif(W, mttr_c)
