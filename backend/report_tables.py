@@ -115,16 +115,31 @@ def tableaux(F, H, R, D):
           "acceptée" if c["accept"] else "rejetée"] for c in fi["comparison"]],
         ["l", "r", "r", "r", "r", "r", "l"]))
 
-    T.append(Tableau("fiabilite_indicateurs", "Indicateurs de fiabilité",
-        ["Indicateur", "Valeur", "Source"],
-        [["MTTF = γ + η·Γ(1 + 1/β)", f"{fr(fi['mttf'])} cycles", "Weibull 3P"],
-         ["B1 (1 % de défaillances)", f"{fr(fi['b1'])} cycles", "Weibull 3P"],
-         ["B10 (10 %)", f"{fr(fi['b10'])} cycles", "Weibull 3P"],
-         ["B50 (médiane)", f"{fr(fi['b50'])} cycles", "Weibull 3P"],
-         ["Médiane de survie", f"{fr(fi['median_km'], 0)} cycles", "Kaplan-Meier"],
-         ["Aire sous la courbe de survie", f"{fr(fi['mttf_km'])} cycles", "Kaplan-Meier"],
-         ["Première défaillance observée", f"{fr(fi['t_min_obs'], 0)} cycles", "données"]],
-        ["l", "r", "l"]))
+    ic = fi["ic_bootstrap"]
+    icf = lambda k: f"[{fr(ic[k][0])} ; {fr(ic[k][1])}]"
+    T.append(Tableau("fiabilite_indicateurs", "Indicateurs de fiabilité et intervalles de confiance à 95 % (bootstrap)",
+        ["Indicateur", "Valeur", "IC 95 % (bootstrap)", "Source"],
+        [["MTTF = γ + η·Γ(1 + 1/β)", f"{fr(fi['mttf'])} cycles", icf("mttf"), "Weibull 3P"],
+         ["B1 (1 % de défaillances)", f"{fr(fi['b1'])} cycles", "—", "Weibull 3P"],
+         ["B10 (10 %)", f"{fr(fi['b10'])} cycles", icf("b10"), "Weibull 3P"],
+         ["B50 (médiane)", f"{fr(fi['b50'])} cycles", icf("b50"), "Weibull 3P"],
+         ["Médiane de survie", f"{fr(fi['median_km'], 0)} cycles", "—", "Kaplan-Meier"],
+         ["Aire sous la courbe de survie", f"{fr(fi['mttf_km'])} cycles", "—", "Kaplan-Meier"],
+         ["Première défaillance observée", f"{fr(fi['t_min_obs'], 0)} cycles", "—", "données"]],
+        ["l", "r", "c", "l"]))
+
+    va, wc = fi["validation_test"], fi["w3_censure"]
+    T.append(Tableau("fiabilite_validation",
+        "Validation sur les durées de vie réelles des moteurs de test (non utilisées pour l'ajustement)",
+        ["Estimation", "MTTF", "B10", "B50", "KS sur les durées réelles"],
+        [["Weibull 3P, 100 défaillances (retenue)", fr(fi["mttf"]), fr(fi["b10"]), fr(fi["b50"]),
+          f"p = {fr(va['complet']['ks_p'], 2)}"],
+         ["Weibull 3P, MV avec censure (200 unités)", fr(wc["mttf"]), fr(wc["b10"]), fr(wc["b50"]),
+          f"p = {fr(va['censure']['ks_p'], 3)}"],
+         ["Kaplan-Meier avec censure", fr(fi["mttf_km"]), "—", fr(fi["median_km"], 0), "—"],
+         ["**Durées réelles des moteurs de test**", f"**{fr(va['moyenne'])}**", f"**{fr(va['b10_emp'], 0)}**",
+          f"**{fr(va['b50_emp'], 0)}**", "référence"]],
+        ["l", "r", "r", "r", "l"]))
 
     T.append(Tableau("fmds_maintenabilite_disponibilite",
         "Maintenabilité, disponibilité et remplacement préventif (temps de réparation simulés)",
@@ -253,6 +268,26 @@ def valeurs(F, H, R, D, I):
         "ln_ks_p": fr(comp["Log-normale"]["ks_p"], 2), "exp_ks_p": fr(comp["Exponentielle"]["ks_p"], 3),
         "mttf": fr(fi["mttf"]), "b1": fr(fi["b1"]), "b10": fr(fi["b10"]), "b50": fr(fi["b50"]),
         "mediane_km": fr(fi["median_km"], 0), "mttf_km": fr(fi["mttf_km"]), "t_min_obs": fr(fi["t_min_obs"], 0),
+        # fiabilité, version 2 : MV avec censure, IC bootstrap, validation sur les durées réelles de test
+        "n_bootstrap": fr(fi["n_bootstrap"], 0),
+        "ic_mttf_lo": fr(fi["ic_bootstrap"]["mttf"][0]), "ic_mttf_hi": fr(fi["ic_bootstrap"]["mttf"][1]),
+        "ic_b10_lo": fr(fi["ic_bootstrap"]["b10"][0]), "ic_b10_hi": fr(fi["ic_bootstrap"]["b10"][1]),
+        "ic_b50_lo": fr(fi["ic_bootstrap"]["b50"][0]), "ic_b50_hi": fr(fi["ic_bootstrap"]["b50"][1]),
+        "ic_beta_lo": fr(fi["ic_bootstrap"]["beta"][0], 2), "ic_beta_hi": fr(fi["ic_bootstrap"]["beta"][1], 2),
+        "ic_gamma_lo": fr(fi["ic_bootstrap"]["gamma"][0]), "ic_gamma_hi": fr(fi["ic_bootstrap"]["gamma"][1]),
+        "w3c_beta": fr(fi["w3_censure"]["beta"], 2), "w3c_eta": fr(fi["w3_censure"]["eta"]),
+        "w3c_gamma": fr(fi["w3_censure"]["gamma"]), "w3c_mttf": fr(fi["w3_censure"]["mttf"]),
+        "w3c_b10": fr(fi["w3_censure"]["b10"]), "w3c_b50": fr(fi["w3_censure"]["b50"]),
+        "w3c_ks_p": fr(fi["w3_censure"]["ks_p_defaillances"], 3),
+        "w3c_ecart_km": fr(fi["w3_censure"]["ecart_km"], 3), "w3_ecart_km": fr(fi["ecart_km"], 3),
+        "val_moyenne": fr(fi["validation_test"]["moyenne"]), "val_b10": fr(fi["validation_test"]["b10_emp"], 0),
+        "val_b50": fr(fi["validation_test"]["b50_emp"], 0),
+        "val_ks_p_complet": fr(fi["validation_test"]["complet"]["ks_p"], 2),
+        "val_ks_p_censure": fr(fi["validation_test"]["censure"]["ks_p"], 3),
+        "corr_censure": fr(fi["validation_test"]["independance_censure"]["corr"], 2),
+        "frac_obs_moy": fr(100 * fi["validation_test"]["independance_censure"]["fraction_obs_moy"], 0),
+        "frac_obs_min": fr(100 * fi["validation_test"]["independance_censure"]["fraction_obs_min"], 0),
+        "frac_obs_max": fr(100 * fi["validation_test"]["independance_censure"]["fraction_obs_max"], 0),
         # FMDS-02
         "h_par_cycle": fr(fmds_mod.HOURS_PER_CYCLE, 0), "ttr_mediane": fr(fmds_mod.TTR_MEDIAN_H, 0),
         "ttr_sigma_sim": fr(fmds_mod.TTR_SIGMA), "graine_ttr": str(fmds_mod.SEED),
