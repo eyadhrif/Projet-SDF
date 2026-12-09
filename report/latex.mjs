@@ -298,7 +298,7 @@ export function genererLatex() {
       if (niv === 1) {
         if (['Table des matières', 'Liste des figures', 'Liste des tableaux'].includes(titre)) return ''   // titres produits par LaTeX
         if (titre === 'Bibliographie') return ''
-        if (titre === 'Résumé') return garder(`\\clearpage\\pagestyle{empty}\\thispagestyle{empty}\n\\addcontentsline{toc}{chapter}{${T}}\n\\setstretch{1.1}\\small`)
+        if (titre === 'Résumé') return garder(`\\clearpage\\pagestyle{empty}\\thispagestyle{empty}\n\\addcontentsline{toc}{chapter}{${T}}\n\\setstretch{1.0}\\small`)
         if (att === '-') return garder(`\\chapter*{${T}}\n\\addcontentsline{toc}{chapter}{${T}}\n\\frontmark{${T}}`)
         return garder(`\\chapter{${T}}${label}`)
       }

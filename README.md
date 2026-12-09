@@ -202,6 +202,19 @@ La Weibull 3P et la log-normale sont équivalentes (ΔAIC < 1). On retient la We
 - Le LSTM est le plus précis. Son RMSE ≈ 15 est dans l'ordre de grandeur de la littérature sur FD001
 - Le modèle de dégradation est moins précis mais **explicable**, et donne un **intervalle de confiance**
 
+**Version 3 : aide à la décision.** Au dernier cycle observé de chaque moteur de test, on décide d'intervenir ou d'attendre la prochaine inspection (H = 30 cycles), avec Cp = 1, Cc = 5 et la vie sacrifiée valorisée (`backend/pipeline/decision.py`, `results/decision.json`, `/api/decision`) :
+
+| Politique | Interventions | Défaillances | Coût (Cp) | Gain |
+|---|---:|---:|---:|---:|
+| Corrective | 0 | 25 | 125,0 | 0 % |
+| Préventive à âge fixe (T*) | 55 | 3 | 84,8 | 32 % |
+| Classifieur, seuil de Bayes Cp/Cc | 24 | 5 | 51,4 | 59 % |
+| **LSTM, RUL prédite ≤ 30** | **22** | **4** | **43,9** | **65 %** |
+| Dégradation, quantile P10 ≤ 30 | 18 | 7 | 54,3 | 57 % |
+| Décision parfaite (référence) | 25 | 0 | 27,2 | 78 % |
+
+T* est stable (IC bootstrap 127,4 à 145,7 cycles) ; il recule de 181,5 à 126,2 cycles quand Cc / Cp passe de 1,5 à 20.
+
 **Limites.**
 - Le modèle de dégradation est biaisé vers des prédictions tardives (+13,5 cycles)
 - Son intervalle 10–90 % ne couvre le RUL réel que dans 54 % des cas, ce qui veut dire que l'incertitude est sous-estimée

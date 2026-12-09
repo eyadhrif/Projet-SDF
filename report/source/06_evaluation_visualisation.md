@@ -2,7 +2,7 @@
 
 ## Introduction {-}
 
-Ce chapitre évalue d'abord la solution : protocole et métriques, puis résultats de fiabilité, de disponibilité, de détection de l'état critique et de RUL, et comparaison des méthodes. Il montre ensuite comment ces résultats sont restitués dans le tableau de bord et comment leur reproductibilité est assurée.
+Ce chapitre évalue d'abord la solution : protocole et métriques, puis résultats de fiabilité, de disponibilité, de détection de l'état critique et de RUL, comparaison des méthodes et aide à la décision. Il montre ensuite comment ces résultats sont restitués dans le tableau de bord et comment leur reproductibilité est assurée.
 
 ## Protocole et métriques {#sec:protocole}
 
@@ -98,9 +98,31 @@ Au fil des cycles, les deux prédictions se rapprochent de la RUL réelle ({{ex_
 
 Les deux approches de RUL sont complémentaires. Le **LSTM** est précis et quasi sans biais, du même ordre que les réseaux récurrents publiés sur FD001 [cite:zheng2017,ramasso2014], mais il ne fournit pas d'incertitude et reste peu interprétable. Le **modèle de dégradation** est moins précis et biaisé, mais chaque étape est interprétable et il fournit une distribution de la RUL, encore mal calibrée. En fiabilité, les approches non paramétrique et paramétrique concordent sur la forme du taux et sur la médiane.
 
+## Aide à la décision de maintenance {#sec:res-decision}
+
+### Robustesse de la politique préventive
+
+L'âge optimal est stable : son IC bootstrap va de {{dec_topt_lo}} à {{dec_topt_hi}} cycles, juste après la période sans défaillance, et le gain du préventif reste compris entre {{dec_gain_lo}} % et {{dec_gain_hi}} %. Le rapport des coûts compte bien davantage, comme le montre la [@fig:decision_sensibilite_couts].
+
+!figure[decision_sensibilite_couts](Âge optimal du préventif (gauche) et coût total des politiques sur la flotte de test (droite) en fonction du rapport des coûts Cc / Cp.)
+
+Quand $C_c / C_p$ passe de {{dec_k_min}} à {{dec_k_max}}, $T^*$ recule de {{dec_topt_kmin}} à {{dec_topt_kmax}} cycles et le gain passe de {{dec_gain_kmin}} % à {{dec_gain_kmax}} % : plus une défaillance coûte cher, plus il faut remplacer tôt.
+
+### Politiques comparées
+
+Le [@tab:decision_politiques] compare les politiques sur les {{n_moteurs_test}} moteurs de test, dont {{dec_n_risque}} défailliraient avant la prochaine inspection.
+
+!tableau[decision_politiques]
+
+La **règle fondée sur le LSTM est la moins coûteuse** : elle détecte presque tous les moteurs à risque, avec {{dec_lstm_def}} défaillances et {{dec_lstm_inutiles}} intervention inutile, et réduit le coût de {{dec_lstm_gain}} % par rapport au correctif. Le préventif à âge fixe évite aussi la plupart des défaillances, mais au prix de {{dec_age_fixe_interv}} interventions, dont {{dec_age_fixe_inutiles}} inutiles, et de {{dec_age_fixe_vie}} cycles de vie sacrifiés. Deux résultats valident des choix de méthode : le seuil de Bayes améliore le classifieur sans aucun ajustement, et le quantile P10 du modèle bayésien réduit nettement son coût par rapport à la médiane, car il compense en partie son biais tardif. La [@fig:decision_politiques] résume ces coûts.
+
+!figure[decision_politiques](Coût total de chaque politique sur les moteurs de test, avec son IC par bootstrap des moteurs.)
+
+Les IC se recouvrent largement : l'avantage des règles prédictives sur le préventif est net, mais leur classement entre elles reste incertain. Pour $C_c / C_p = {{dec_k_max}}$, le préventif à âge fixe ({{dec_kmax_age}}) devient moins coûteux que la règle P10 ({{dec_kmax_p10}}), tandis que le LSTM reste le meilleur ({{dec_kmax_lstm}}).
+
 ## Visualisation : le tableau de bord {#sec:dashboard}
 
-Les résultats évalués sont restitués dans un tableau de bord web React, alimenté par une API qui sert les fichiers de résultats ; une version autonome en un seul fichier HTML s'ouvre sans serveur. La page de vue d'ensemble ([@fig:dashboard_overview]) réunit les indicateurs clés et l'état de la flotte.
+Les résultats évalués sont restitués dans un tableau de bord web React, alimenté par une API qui sert les fichiers de résultats ; une version autonome en un seul fichier HTML s'ouvre sans serveur. La page de vue d'ensemble ([@fig:dashboard_overview]) réunit les indicateurs clés et l'état de la flotte ; elle présente aussi, plus bas, la comparaison des politiques de maintenance.
 
 !figure[dashboard_overview](Page de vue d'ensemble : indicateurs clés, distribution des durées de vie, état de la flotte et priorités d'intervention.)
 
@@ -114,4 +136,4 @@ Toutes les étapes aléatoires utilisent des graines fixées, et chaque exécuti
 
 ## Conclusion {-}
 
-La Weibull 3P décrit la fiabilité de la flotte avec un MTTF de {{mttf}} cycles, le classifieur atteint une AUC de {{gb_auc}}, et le LSTM est le plus précis pour la RUL (RMSE de {{lstm_rmse}} cycles), tandis que le modèle de dégradation fournit des intervalles encore trop étroits. Le chapitre suivant discute ces résultats.
+La Weibull 3P décrit la fiabilité de la flotte avec un MTTF de {{mttf}} cycles, le classifieur atteint une AUC de {{gb_auc}}, et le LSTM est le plus précis pour la RUL (RMSE de {{lstm_rmse}} cycles), tandis que le modèle de dégradation fournit des intervalles encore trop étroits. Traduite en décision, la règle LSTM réduit le coût de {{dec_lstm_gain}} % par rapport au correctif, contre {{dec_age_fixe_gain}} % pour le préventif à âge fixe. Le chapitre suivant discute ces résultats.

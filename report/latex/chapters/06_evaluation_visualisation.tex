@@ -3,7 +3,7 @@
 
 \chapintro
 
-Ce chapitre évalue d'abord la solution : protocole et métriques, puis résultats de fiabilité, de disponibilité, de détection de l'état critique et de RUL, et comparaison des méthodes. Il montre ensuite comment ces résultats sont restitués dans le tableau de bord et comment leur reproductibilité est assurée.
+Ce chapitre évalue d'abord la solution : protocole et métriques, puis résultats de fiabilité, de disponibilité, de détection de l'état critique et de RUL, comparaison des méthodes et aide à la décision. Il montre ensuite comment ces résultats sont restitués dans le tableau de bord et comment leur reproductibilité est assurée.
 
 \section{Protocole et métriques}\label{sec:protocole}
 
@@ -233,9 +233,58 @@ Au fil des cycles, les deux prédictions se rapprochent de la RUL réelle (8 cyc
 
 Les deux approches de RUL sont complémentaires. Le \textbf{LSTM} est précis et quasi sans biais, du même ordre que les réseaux récurrents publiés sur FD001 \cite{zheng2017,ramasso2014}, mais il ne fournit pas d'incertitude et reste peu interprétable. Le \textbf{modèle de dégradation} est moins précis et biaisé, mais chaque étape est interprétable et il fournit une distribution de la RUL, encore mal calibrée. En fiabilité, les approches non paramétrique et paramétrique concordent sur la forme du taux et sur la médiane.
 
+\section{Aide à la décision de maintenance}\label{sec:res-decision}
+
+\subsection{Robustesse de la politique préventive}
+
+L'âge optimal est stable : son IC bootstrap va de 127,4 à 145,7 cycles, juste après la période sans défaillance, et le gain du préventif reste compris entre 66 \% et 71 \%. Le rapport des coûts compte bien davantage, comme le montre la figure~\ref{fig:decision_sensibilite_couts}.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=1\linewidth]{figures/decision_sensibilite_couts.pdf}
+\caption{Âge optimal du préventif (gauche) et coût total des politiques sur la flotte de test (droite) en fonction du rapport des coûts Cc / Cp.}\label{fig:decision_sensibilite_couts}
+\end{figure}
+
+Quand $C_c / C_p$ passe de 1,5 à 20, $T^*$ recule de 181,5 à 126,2 cycles et le gain passe de 8 \% à 92 \% : plus une défaillance coûte cher, plus il faut remplacer tôt.
+
+\subsection{Politiques comparées}
+
+Le tableau~\ref{tab:decision_politiques} compare les politiques sur les 100 moteurs de test, dont 25 défailliraient avant la prochaine inspection.
+
+\begin{table}[htbp]
+\centering\small
+\begin{adjustbox}{max width=\linewidth,center}
+\begin{tabular}{lrrrrrr}
+\toprule
+Politique & Interventions & Défaillances & Inutiles & Vie sacrifiée (cycles) & Coût [IC 95 \%] & Gain \\
+\midrule
+Corrective (aucune intervention) & 0 & 25 & 0 & 0 & 125,0 [85,0 ; 170,0] & 0 \% \\
+Préventive à âge fixe (T*) & 55 & 3 & 33 & 3\,044 & 84,8 [67,1 ; 104,8] & 32 \% \\
+Classifieur, seuil 0,5 & 20 & 7 & 2 & 348 & 56,7 [33,8 ; 83,2] & 55 \% \\
+Classifieur, seuil Cp/Cc & 24 & 5 & 4 & 491 & 51,4 [31,2 ; 74,3] & 59 \% \\
+\textbf{LSTM, RUL prédite \ensuremath{\le} H} & \textbf{22} & \textbf{4} & \textbf{1} & \textbf{384} & \textbf{43,9 [26,4 ; 66,2]} & \textbf{65 \%} \\
+Dégradation, médiane \ensuremath{\le} H & 14 & 11 & 0 & 176 & 69,9 [42,1 ; 101,6] & 44 \% \\
+Dégradation, quantile P10 \ensuremath{\le} H & 18 & 7 & 0 & 271 & 54,3 [31,9 ; 80,1] & 57 \% \\
+Décision parfaite (référence) & 25 & 0 & 0 & 443 & 27,2 [18,6 ; 36,9] & 78 \% \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\caption{Politiques de maintenance comparées sur les 100 moteurs de test (H = 30 cycles, Cp = 1, Cc = 5)}\label{tab:decision_politiques}
+\end{table}
+
+La \textbf{règle fondée sur le LSTM est la moins coûteuse} : elle détecte presque tous les moteurs à risque, avec 4 défaillances et 1 intervention inutile, et réduit le coût de 65 \% par rapport au correctif. Le préventif à âge fixe évite aussi la plupart des défaillances, mais au prix de 55 interventions, dont 33 inutiles, et de 3\,044 cycles de vie sacrifiés. Deux résultats valident des choix de méthode : le seuil de Bayes améliore le classifieur sans aucun ajustement, et le quantile P10 du modèle bayésien réduit nettement son coût par rapport à la médiane, car il compense en partie son biais tardif. La figure~\ref{fig:decision_politiques} résume ces coûts.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=1\linewidth]{figures/decision_politiques.pdf}
+\caption{Coût total de chaque politique sur les moteurs de test, avec son IC par bootstrap des moteurs.}\label{fig:decision_politiques}
+\end{figure}
+
+Les IC se recouvrent largement : l'avantage des règles prédictives sur le préventif est net, mais leur classement entre elles reste incertain. Pour $C_c / C_p = 20$, le préventif à âge fixe (131) devient moins coûteux que la règle P10 (159), tandis que le LSTM reste le meilleur (104).
+
 \section{Visualisation : le tableau de bord}\label{sec:dashboard}
 
-Les résultats évalués sont restitués dans un tableau de bord web React, alimenté par une API qui sert les fichiers de résultats ; une version autonome en un seul fichier HTML s'ouvre sans serveur. La page de vue d'ensemble (figure~\ref{fig:dashboard_overview}) réunit les indicateurs clés et l'état de la flotte.
+Les résultats évalués sont restitués dans un tableau de bord web React, alimenté par une API qui sert les fichiers de résultats ; une version autonome en un seul fichier HTML s'ouvre sans serveur. La page de vue d'ensemble (figure~\ref{fig:dashboard_overview}) réunit les indicateurs clés et l'état de la flotte ; elle présente aussi, plus bas, la comparaison des politiques de maintenance.
 
 \begin{figure}[htbp]
 \centering
@@ -257,4 +306,4 @@ Toutes les étapes aléatoires utilisent des graines fixées, et chaque exécuti
 
 \chapconclusion
 
-La Weibull 3P décrit la fiabilité de la flotte avec un MTTF de 206,3 cycles, le classifieur atteint une AUC de 0,991, et le LSTM est le plus précis pour la RUL (RMSE de 15,35 cycles), tandis que le modèle de dégradation fournit des intervalles encore trop étroits. Le chapitre suivant discute ces résultats.
+La Weibull 3P décrit la fiabilité de la flotte avec un MTTF de 206,3 cycles, le classifieur atteint une AUC de 0,991, et le LSTM est le plus précis pour la RUL (RMSE de 15,35 cycles), tandis que le modèle de dégradation fournit des intervalles encore trop étroits. Traduite en décision, la règle LSTM réduit le coût de 65 \% par rapport au correctif, contre 32 \% pour le préventif à âge fixe. Le chapitre suivant discute ces résultats.

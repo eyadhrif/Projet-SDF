@@ -12,13 +12,14 @@ La problématique est donc la suivante : à partir des seules données de capteu
 
 ## Objectifs et contributions {#sec:objectifs}
 
-Le projet poursuit quatre objectifs : (**1**) estimer les indices FMDS en tenant compte de la censure des moteurs encore en service ; (**2**) construire un HI et détecter les moteurs proches de la défaillance ; (**3**) estimer la RUL par un modèle de dégradation probabiliste et par un réseau récurrent, puis les comparer ; (**4**) restituer ces résultats dans un tableau de bord web.
+Le projet poursuit cinq objectifs : (**1**) estimer les indices FMDS en tenant compte de la censure des moteurs encore en service ; (**2**) construire un HI et détecter les moteurs proches de la défaillance ; (**3**) estimer la RUL par un modèle de dégradation probabiliste et par un réseau récurrent, puis les comparer ; (**4**) traduire ces estimations en décisions de maintenance et comparer leur coût ; (**5**) restituer ces résultats dans un tableau de bord web.
 
 Les contributions qui en découlent sont :
 
 - une analyse de fiabilité avec censure à droite, quatre lois candidates, des tests d'adéquation et le choix argumenté d'une loi de Weibull à trois paramètres ;
 - une étude de maintenabilité et de disponibilité, fondée sur des temps de réparation simulés et signalés comme tels, avec l'optimisation d'un remplacement préventif à âge fixe ;
 - une chaîne prédictive complète : sélection des capteurs, HI, classification de l'état et deux modèles de RUL, dont un modèle bayésien qui fournit une distribution de la RUL ;
+- une aide à la décision qui compare, avec un même modèle de coût, la maintenance corrective, le préventif à âge fixe et quatre règles prédictives, et qui mesure la robustesse du préventif ;
 - un diagnostic explicite des limites, en particulier la calibration insuffisante du modèle de dégradation ;
 - un système reproductible dont chaque résultat est vérifié par des tests automatiques.
 

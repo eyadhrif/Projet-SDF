@@ -86,6 +86,20 @@ On tire {{n_tirages}} couples de coefficients et de seuils ; le premier passage 
 
 Les {{n_retenus}} capteurs retenus sont normalisés entre zéro et un, et chaque exemple est une fenêtre de {{seq}} cycles d'un même moteur. Suivant Heimes [cite:heimes2008], la cible est plafonnée, $y = \min(\mathrm{RUL}, {{rul_cap}})$, car la dégradation n'est pas observable en début de vie. Le réseau [cite:hochreiter1997,zheng2017] comprend {{lstm_couches}} couches LSTM de {{lstm_unites}} unités, une couche dense et une sortie linéaire ; il est entraîné avec Adam [cite:kingma2015] sous PyTorch [cite:paszke2019], avec un arrêt précoce sur {{lstm_val_moteurs}} moteurs de validation.
 
+## Aide à la décision de maintenance {#sec:decision-methode}
+
+### Robustesse de la politique préventive
+
+L'âge optimal $T^*$ dépend de la loi de fiabilité et du rapport des coûts. Il est recalculé pour chacun des {{n_bootstrap}} rééchantillonnages bootstrap de la loi retenue, ce qui donne un IC de $T^*$ et du gain, puis pour plusieurs valeurs du rapport $C_c / C_p$.
+
+### Politiques comparées
+
+Au dernier cycle observé de chaque moteur de test, on décide d'intervenir tout de suite ou d'attendre la prochaine inspection, dans $H = {{dec_H}}$ cycles, l'horizon de l'état critique. La RUL réelle permet de chiffrer chaque décision :
+
+$$c_i = \begin{cases} C_p + C_p \, \dfrac{\mathrm{RUL}_i}{\mathrm{MTTF}} & \text{si l'on intervient,} \\[2mm] C_c \, \mathbb{1}\{\mathrm{RUL}_i \le H\} & \text{si l'on attend,} \end{cases} $$ {#eq:cout-decision}
+
+où le second terme de l'intervention valorise la vie sacrifiée. Sept politiques sont comparées : **corrective**, sans intervention ; **préventive à âge fixe**, qui intervient si l'âge dépasse $T^*$ ; **classifieur**, au seuil $0{,}5$ puis au seuil de décision de Bayes $C_p / C_c = {{dec_seuil_bayes}}$, fixé par les coûts sans ajustement sur le test ; **LSTM**, si la RUL prédite est d'au plus $H$ ; **modèle de dégradation**, si sa médiane ou son quantile P10 est d'au plus $H$ ; enfin la **décision parfaite**, qui connaît la RUL réelle et sert de référence. L'IC du coût total est obtenu par bootstrap des moteurs ({{dec_n_boot}} tirages communs à toutes les politiques).
+
 ## Conclusion {-}
 
 Ce chapitre a présenté les méthodes et leurs hypothèses, en particulier la censure non informative et les temps de réparation simulés. Le chapitre suivant les évalue sur les données de test et présente leur restitution.

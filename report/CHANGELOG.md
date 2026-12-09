@@ -50,7 +50,20 @@ Première version du rapport scientifique, fondée uniquement sur les travaux r�
 - Loi de Weibull 3P ajustée sans les moteurs censurés.
 - Temps de réparation et coûts simulés ; un seul sous-ensemble (FD001).
 
-## Version 2 — « Approfondir et améliorer » (en cours)
+## Version 3 — « Consolider et industrialiser » (tag `v3.0-rapport`)
+
+Les résultats sont traduits en décisions de maintenance, chiffrées avec un même modèle de coût. Aucun chiffre des versions 1 et 2 ne change.
+
+- **Ajouté (`backend/pipeline/decision.py`, `results/decision.json`, `/api/decision`)** :
+  - robustesse du préventif : IC bootstrap de T* (127,4 à 145,7 cycles) et du gain (66 à 71 %), avec les rééchantillonnages de la version 2 ;
+  - sensibilité au rapport Cc / Cp (1,5 à 20) : T* passe de 181,5 à 126,2 cycles ;
+  - comparaison de sept politiques sur les 100 moteurs de test (décision au dernier cycle observé, horizon de 30 cycles, vie sacrifiée valorisée) : corrective, âge fixe, classifieur (seuil 0,5 et seuil de Bayes Cp/Cc), LSTM, modèle de dégradation (médiane et P10), décision parfaite ; IC du coût par bootstrap des moteurs.
+- **Résultat principal** : la règle LSTM est la moins coûteuse (43,9 Cp, gain de 65 % sur le correctif, 4 défaillances) contre 84,8 Cp pour le préventif à âge fixe (32 %, 33 interventions inutiles). Le seuil de Bayes améliore le classifieur et le quantile P10 améliore nettement le modèle bayésien. Les IC se recouvrent : l'avantage du prédictif sur le préventif est net, le classement entre règles prédictives reste incertain.
+- **Tableau de bord** : section « Aide à la décision de maintenance » sur la vue d'ensemble.
+- **Rapport** (`Rapport_FMDS_V3.pdf`) : méthode (chapitre 2), section « Aide à la décision de maintenance » avec deux figures et un tableau (chapitre 3), interprétation, limites et travaux futurs (chapitre 4), conclusion et résumés ; page de garde « Version 3 ».
+- **Tests** : `tests/test_decision.py` (13 tests : cas calculés à la main, décision parfaite optimale, monotonie de T*, IC, déterminisme, API, non-régression) ; listes de figures et de tableaux mises à jour.
+
+## Version 2 — « Approfondir et améliorer » (tag `v2.0-rapport`)
 
 ### Étape 1 : loi de fiabilité avec censure, IC bootstrap et validation externe (fait)
 
@@ -60,10 +73,7 @@ Première version du rapport scientifique, fondée uniquement sur les travaux r�
 - **Rapport** : nouvelle sous-section « Validation sur les durées de vie réelles » (chapitre 3), IC bootstrap dans le tableau des indicateurs, nouveau tableau `fiabilite_validation`, méthode décrite au chapitre 2 ; la limite « Weibull 3P ajustée sans censure » est remplacée par « censure informative » ; ce travail futur est retiré de la liste.
 - **Tests** : neuf tests ajoutés à `tests/test_fmds.py` (cas simulé connu avec censure indépendante, cohérence avec la MV sans censure, bootstrap reproductible, validation externe, censure informative, non-régression). `test_sortie_identique_au_json` compare maintenant la sortie calculée avec les RUL réelles, comme dans `run_all.py`.
 
-### Étapes suivantes
+### Pistes non traitées
 
-Modèle de dégradation exponentiel ou à processus de Wiener, intervalles recalibrés, seuil du classifieur fixé par les coûts, analyses de sensibilité.
+Modèle de dégradation exponentiel ou à processus de Wiener, intervalles recalibrés, extension à FD002 et FD004 : voir les travaux futurs du rapport.
 
-## Version 3 — « Consolider et industrialiser » (prévue)
-
-Optimisation de la planification, étude économique, données industrielles réelles, déploiement.
