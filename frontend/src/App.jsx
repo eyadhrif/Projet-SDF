@@ -3,6 +3,7 @@ import Overview from './pages/Overview.jsx'
 import Fiabilite from './pages/Fiabilite.jsx'
 import Monitoring from './pages/Monitoring.jsx'
 import Rul from './pages/Rul.jsx'
+import Chatbot from './Chatbot.jsx'
 
 const PAGES = [
   { id: 'overview', label: "Vue d'ensemble", C: Overview },
@@ -38,6 +39,7 @@ export default function App() {
         </div>
       </aside>
       <main><P go={go} engine={engine} setEngine={setEngine} /></main>
+      <Chatbot />
     </div>
   )
 }
