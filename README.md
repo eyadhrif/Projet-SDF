@@ -215,6 +215,8 @@ La Weibull 3P et la log-normale sont équivalentes (ΔAIC < 1). On retient la We
 
 T* est stable (IC bootstrap 127,4 à 145,7 cycles) ; il recule de 181,5 à 126,2 cycles quand Cc / Cp passe de 1,5 à 20.
 
+**Assistant du tableau de bord.** Le bouton « Assistant » (en bas à droite) ouvre un assistant qui répond hors ligne aux questions sur le projet (fiabilité, Weibull, MTTF, censure, disponibilité, préventif, capteurs, RUL, modèles, politiques, versions) et donne l'état d'un moteur (« moteur 31 »). Ce n'est pas un modèle de langage : il reconnaît les mots-clés et répond à partir d'une base de connaissances dont les chiffres sont lus dans `backend/results/`.
+
 **Limites.**
 - Le modèle de dégradation est biaisé vers des prédictions tardives (+13,5 cycles)
 - Son intervalle 10–90 % ne couvre le RUL réel que dans 54 % des cas, ce qui veut dire que l'incertitude est sous-estimée
